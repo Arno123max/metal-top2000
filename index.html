@@ -89,7 +89,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.0</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.1</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -417,7 +417,10 @@ async function shareTextNow(list){
   try{ await navigator.clipboard.writeText(text); toast("Lijst gekopieerd, plak hem waar je wilt 🤘"); }
   catch(e){ window.open("https://wa.me/?text="+encodeURIComponent(text), "_blank"); }
 }
-function makeImage(list){
+let HAND_IMG=null;
+function loadHand(){ return HAND_IMG || (HAND_IMG = new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src="hand.png"; })); }
+async function makeImage(list){
+  const hand = await loadHand();
   const W=1080, H=1350, c=document.createElement("canvas"); c.width=W; c.height=H;
   const g=c.getContext("2d");
   const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#3a0c0f"); bg.addColorStop(.45,"#0b0b0d"); bg.addColorStop(1,"#0b0b0d");
@@ -431,13 +434,15 @@ function makeImage(list){
     const y=top+i*rowH+rowH*.7;
     g.fillStyle="#e8b04a"; g.font="900 "+Math.round(rowH*.55)+"px system-ui,Arial"; g.fillText(String(i+1).padStart(2," "),70,y);
     g.fillStyle="#ffffff"; g.font="700 "+Math.round(rowH*.5)+"px system-ui,Arial";
-    let line=s.artist+" – "+s.title; while (g.measureText(line).width>860 && line.length>4) line=line.slice(0,-2);
+    let line=s.artist+" – "+s.title; while (g.measureText(line).width>740 && line.length>4) line=line.slice(0,-2);
     if (line!==s.artist+" – "+s.title) line=line.trim()+"…";
     g.fillText(line,150,y);
   });
+  if (hand){ g.save(); g.translate(W-150,H-330); g.rotate(-0.17); g.shadowColor="rgba(235,35,20,.85)"; g.shadowBlur=40;
+    const hw=170, hh=hw*hand.height/hand.width; g.drawImage(hand,-hw/2,-hh/2,hw,hh); g.restore(); }
   g.fillStyle="#d61f26"; const bw=640,bx=(W-bw)/2,by=H-140; g.beginPath(); g.roundRect(bx,by,bw,84,42); g.fill();
   g.fillStyle="#fff"; g.textAlign="center"; g.font="800 40px system-ui,Arial"; g.fillText("Stem ook: metaltop666.nl",W/2,by+56);
-  return new Promise(r=>c.toBlob(r,"image/png"));
+  return await new Promise(r=>c.toBlob(r,"image/png"));
 }
 async function shareImage(list){
   const blob = await makeImage(list);
