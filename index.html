@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Metal &amp; Hardrock Top 2000</title>
-<meta name="description" content="Stem op je favoriete metal- en hardrocknummers. Maximaal 15 stemmen per persoon.">
+<title>Metal Top 666 · Metal &amp; Hardrock</title>
+<meta name="description" content="Metal Top 666: stem op je favoriete metal- en hardrocknummers. Maximaal 15 stemmen per persoon.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤘</text></svg>">
 <style>
   :root{
@@ -72,7 +72,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal &amp; Hardrock<small>TOP 2000 <span class="badge" id="version">v1.2</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v1.3</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -110,7 +110,7 @@
     Je logt in via Google; wij krijgen daarbij alleen een anonieme gebruikerscode te zien om te controleren dat iedereen maximaal 15 stemmen uitbrengt en niet twee keer op hetzelfde nummer stemt.
     We slaan geen e-mailadressen, namen of IP-adressen op in de ranglijst, gebruiken geen tracking- of advertentiecookies en delen niets met derden.
     Na afloop van de stemronde worden de stemgegevens verwijderd. De muziekspeler wordt geleverd door Deezer; de Spotify-knop opent het nummer bij Spotify. Daar gelden de voorwaarden van die diensten.
-    <br><br>© <span id="yr"></span> Metal &amp; Hardrock Top 2000 · Een fan-initiatief, niet verbonden aan NPO Radio 2.
+    <br><br>© <span id="yr"></span> Metal Top 666 · Een onafhankelijk fan-initiatief voor metal- en hardrockliefhebbers.
   </footer>
 </div>
 
@@ -140,6 +140,7 @@ const FIREBASE_CONFIG = {
 (() => {
 "use strict";
 const MAX_VOTES = 15;
+const LIST_SIZE = 666;
 const GENRES = ["Heavy Metal","Thrash Metal","Hardrock","Death Metal","Black Metal","Symphonic Metal","Power Metal","Doom Metal","Progressive Metal","Metalcore","Nu Metal","Industrial","Overig"];
 
 // Startlijst: deze klassiekers staan altijd klaar om op te stemmen (0 stemmen tot iemand stemt).
@@ -349,7 +350,7 @@ function render(){
   all.forEach((s,i)=>{
     if (g && s.genre!==g) return;
     if (q && !(norm(s.artist)+"_"+norm(s.title)).includes(q)) return;
-    list.append(songRow(s, (s.votes||0)>0 ? i+1 : "–", true)); shown++;
+    list.append(songRow(s, (s.votes||0)>0 && i<LIST_SIZE ? i+1 : "–", true)); shown++;
   });
   if (!shown) list.innerHTML = '<div class="empty">Niets gevonden in de ranglijst. Zoek het nummer via <b>🔍 Zoek in Deezer</b> en stem erop om het toe te voegen.</div>';
 }

@@ -1,6 +1,6 @@
-# 🤘 Metal & Hardrock Top 2000
+# 🤘 Metal Top 666
 
-Een publieke stemsite voor metal- en hardrocknummers.
+Een publieke stemsite voor metal- en hardrocknummers: de 666 beste aller tijden. Live op https://metaltop666.nl
 
 - Live ranglijst, voor iedereen hetzelfde (Firebase Firestore)
 - Inloggen met Google, maximaal **15 stemmen per persoon** en 1 stem per nummer (de database dwingt dit af)

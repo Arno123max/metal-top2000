@@ -1,5 +1,5 @@
 rules_version = '2';
-// Beveiligingsregels voor de Metal & Hardrock Top 2000.
+// Beveiligingsregels voor de Metal Top 666.
 // De database dwingt zelf af: alleen ingelogd stemmen, max. 15 stemmen per persoon,
 // 1 stem per nummer, en tellers kunnen alleen per 1 omhoog of omlaag.
 service cloud.firestore {
