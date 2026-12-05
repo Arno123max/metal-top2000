@@ -41,6 +41,7 @@ service cloud.firestore {
       allow list: if signedIn() && resource.data.uid == request.auth.uid;
 
       allow create: if signedIn()
+        && request.time < timestamp.value(1798325999000)   // stemmen sluit za 26 dec 2026 23:59
         && request.resource.data.keys().hasOnly(['uid','songId'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.songId is string
@@ -50,6 +51,7 @@ service cloud.firestore {
         && getAfter(songPath(request.resource.data.songId)).data.votes == votesBefore(request.resource.data.songId) + 1;
 
       allow delete: if signedIn()
+        && request.time < timestamp.value(1798325999000)
         && resource.data.uid == request.auth.uid
         && getAfter(userPath()).data.count == countBefore() - 1
         && getAfter(songPath(resource.data.songId)).data.votes == votesBefore(resource.data.songId) - 1;
