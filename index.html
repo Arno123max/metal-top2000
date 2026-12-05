@@ -32,6 +32,11 @@
   h1 small{display:block;font-size:.42em;letter-spacing:.3em;color:var(--red2);-webkit-text-fill-color:var(--red2)}
   .badge{font-size:.7rem;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--muted);vertical-align:middle;margin-left:6px;-webkit-text-fill-color:var(--muted)}
   .userbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .lang{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:.8rem;color:var(--muted);cursor:pointer;user-select:none}
+  .lang input{display:none}
+  .lang i{position:relative;width:40px;height:22px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+  .lang i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--red);transition:left .2s}
+  .lang input:checked+i::after{left:20px}
   .counter{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:700}
   .counter b{color:var(--gold)}
   button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:9px 14px;font-weight:700;color:#fff;background:var(--red)}
@@ -103,8 +108,9 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v3.5</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v3.6</span></small></h1>
     <div class="userbox">
+      <label class="lang" title="Taal / Language"><span>NL</span><input type="checkbox" id="langSw"><i></i><span>EN</span></label>
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
       <button id="loginBtn" class="ghost" hidden>Inloggen</button>
@@ -213,6 +219,121 @@ const songIdOf = (artist,title) => (norm(artist)+"__"+norm(title)).slice(0,120) 
 let toastT;
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2600); }
 $("yr").textContent = new Date().getFullYear();
+// ---------- taal: NL / EN ----------
+let LANG = (()=>{ try{ return localStorage.getItem("mt666_lang") || (/^nl/i.test(navigator.language)?"nl":"en"); }catch(e){ return "nl"; } })();
+const LOC = () => LANG==="en" ? "en-GB" : LOC();
+const EN = [
+  // lange zinnen eerst
+  ["Je logt in via Google of met je e-mailadres en een wachtwoord (beheerd door Google Firebase); voor het stemmen gebruiken we alleen een anonieme gebruikerscode om te controleren dat iedereen maximaal 15 stemmen uitbrengt en niet twee keer op hetzelfde nummer stemt.","You sign in with Google or with your email address and a password (managed by Google Firebase); for voting we only use an anonymous user code to make sure everyone casts at most 15 votes and never votes twice for the same song."],
+  ["We slaan geen e-mailadressen, namen of IP-adressen op in de ranglijst, gebruiken geen tracking- of advertentiecookies en delen niets met derden.","We don't store email addresses, names or IP addresses in the chart, use no tracking or advertising cookies and share nothing with third parties."],
+  ["Na afloop van de stemronde worden de stemgegevens verwijderd. De muziekspeler wordt geleverd door Deezer; de Spotify-knop opent het nummer bij Spotify. Daar gelden de voorwaarden van die diensten.","After the voting round the voting data is deleted. The music player is provided by Deezer; the Spotify button opens the song on Spotify. Their terms apply there."],
+  ["Een onafhankelijk fan-initiatief van Arno uit Someren, voor metal- en hardrockliefhebbers.","An independent fan initiative by Arno from Someren, for metal and hard rock lovers."],
+  ["Je wachtwoord wordt versleuteld bewaard door Google Firebase; wij kunnen het niet zien. Je e-mailadres verschijnt nergens op de site.","Your password is stored encrypted by Google Firebase; we can't see it. Your email address never appears on the site."],
+  ["Geen metal- of rocknummers gevonden. Probeer de bandnaam, of de bandnaam plus de titel.","No metal or rock songs found. Try the band name, or band name plus title."],
+  ["Zoek in de complete Deezer-catalogus en stem direct op elk nummer.","Search the complete Deezer catalogue and vote for any song."],
+  ["Deezer is even niet bereikbaar. Probeer het zo nog eens.","Deezer can't be reached right now. Please try again shortly."],
+  ["Elke avond t/m 31 december live, nummer 1 op oudejaarsavond om 23:50.","Live every evening until 31 December, number 1 on New Year's Eve at 23:50."],
+  ["📻 De Metal Top 666 wordt uitgezonden: elke avond t/m 31 december, met nummer 1 op oudejaarsavond om 23:50.","📻 The Metal Top 666 is on air: every evening until 31 December, with number 1 on New Year's Eve at 23:50."],
+  ["Uitzending van 666 naar 1: elke avond van 27 t/m 31 december, nummer 1 op oudejaarsavond om 23:50. ","Countdown from 666 to 1: every evening 27–31 December, number 1 on New Year's Eve at 23:50. "],
+  ["🏁 De Metal Top 666 van 2026 is compleet. Bedankt voor het stemmen en luisteren! 🤘","🏁 The Metal Top 666 of 2026 is complete. Thanks for voting and listening! 🤘"],
+  ["🤫 De uitslag is geheim tot de uitzending.","🤫 The result stays secret until the broadcast."],
+  ["Er zijn geen stemmen uitgebracht.","No votes have been cast."],
+  [", je hoeft niets in te dienen. Je hebt ",", nothing to submit. You've used "],
+  ["Vergissing? Een stem weghalen kan via ⭐ Mijn lijst.","Mistake? You can remove a vote under ⭐ My list."],
+  ["Je hebt hier al op gestemd 🤘 Een stem weghalen kan via ⭐ Mijn lijst","You already voted for this 🤘 You can remove a vote under ⭐ My list"],
+  ["Je lijst is compleet, bedankt! 🤘","Your list is complete, thanks! 🤘"],
+  ['Klik op "Stem +1" bij een nummer.','Tap "Vote +1" on a song.'],
+  ["Niets gevonden in de ranglijst. Zoek het nummer via ","Nothing found in the chart. Search for the song via "],
+  [" en stem erop om het toe te voegen."," and vote to add it."],
+  ["▶ Klik op een afspeelknop om een nummer te beluisteren via Deezer","▶ Tap a play button to listen to a song via Deezer"],
+  ["Bedankt voor je stemmen voor de Metal Top 666. ","Thanks for your votes for the Metal Top 666. "],
+  ["Bedankt voor je stem voor de Metal Top 666. ","Thanks for your vote for the Metal Top 666. "],
+  ["; je kunt later altijd nog nummers toevoegen.","; you can always add more songs later."],
+  [" Aanpassen kan zolang de stemronde loopt."," You can make changes while voting is open."],
+  ["Laat je vrienden ook stemmen:","Get your friends to vote too:"],
+  ["🤘 Je lijst is ingediend!","🤘 Your list has been submitted!"],
+  ["Zo telt elke stem maar één keer.","So every vote only counts once."],
+  ["Afbeelding gedownload, deel hem via je socials 🤘","Image downloaded, share it on your socials 🤘"],
+  ["Gekopieerd! Plak de lijst in TuneMyMusic","Copied! Paste the list into TuneMyMusic"],
+  ["Kopiëren lukt niet in deze browser","Copying doesn't work in this browser"],
+  ["Lijst gekopieerd, plak hem waar je wilt 🤘","List copied, paste it wherever you like 🤘"],
+  ["Ingelogd 🤘 Je kunt nu stemmen","Signed in 🤘 You can vote now"],
+  ["📋 Lijst kopiëren (voor Spotify/Deezer-afspeellijst)","📋 Copy list (for a Spotify/Deezer playlist)"],
+  ["Als dit adres bij ons bekend is, ontvang je een mail om je wachtwoord opnieuw in te stellen (kijk ook in je spam).","If this address is known to us, you'll receive an email to reset your password (check your spam too)."],
+  ["Dat is geen geldig e-mailadres.","That's not a valid email address."],["Vul een wachtwoord in.","Please enter a password."],
+  ["Kies een wachtwoord van minstens 6 tekens.","Choose a password of at least 6 characters."],
+  ['Er bestaat al een account met dit e-mailadres. Kies "Inloggen".','An account with this email already exists. Choose "Sign in".'],
+  ["E-mailadres of wachtwoord klopt niet.","Email address or password is incorrect."],
+  ["Te veel pogingen. Probeer het over een paar minuten opnieuw.","Too many attempts. Try again in a few minutes."],
+  ["Inloggen geannuleerd.","Sign-in cancelled."],["Geen internetverbinding.","No internet connection."],
+  ["Vul eerst je e-mailadres in.","Enter your email address first."],
+  ["Het stemmen is gesloten! 🎙️ De uitzending start ","Voting is closed! 🎙️ The broadcast starts "],
+  ["Het stemmen is gesloten","Voting is closed"],
+  ["Deezer is even niet bereikbaar","Deezer can't be reached right now"],["Niet gevonden op Deezer","Not found on Deezer"],
+  ["Log eerst in met Google om te stemmen","Please sign in to vote"],
+  ["Geheim tot de uitzending","Secret until the broadcast"],
+  ["🔴 NU OP DE METAL TOP 666","🔴 NOW ON THE METAL TOP 666"],["⏸️ LAATST GESPEELD","⏸️ LAST PLAYED"],
+  ["🔊 Je luistert mee","🔊 You're listening along"],["🎧 Luister mee","🎧 Listen along"],
+  ["Alleen metal & rock tonen","Show metal & rock only"],
+  ["Inloggen of account aanmaken","Sign in or create account"],["Inloggen met Google","Sign in with Google"],
+  ["Nieuw account aanmaken","Create new account"],["Wachtwoord vergeten?","Forgot password?"],["of met e-mail","or with email"],
+  ["👉 Log in om te stemmen","👉 Sign in to vote"],["Uitloggen","Sign out"],["Inloggen","Sign in"],
+  ["✅ Mijn lijst indienen","✅ Submit my list"],["✅ Elke stem wordt ","✅ Every vote is "],["direct opgeslagen","saved instantly"],
+  ["🖼️ Deel als afbeelding","🖼️ Share as image"],["📤 Deel als tekst","📤 Share as text"],["Naar TuneMyMusic","To TuneMyMusic"],
+  ["Jouw stemmen: ","Your votes: "],["Alle subgenres","All subgenres"],["Subgenre: ","Subgenre: "],
+  ["🏆 Ranglijst","🏆 Chart"],["🔍 Zoek in Deezer","🔍 Search Deezer"],["🔍 Zoeken","🔍 Search"],["⭐ Mijn lijst","⭐ My list"],
+  ["Je hebt nog niet gestemd.","You haven't voted yet."],["Zoeken in Deezer…","Searching Deezer…"],
+  ["Al geweest:","Already played:"],["✕ Verwijderen","✕ Remove"],["Limiet bereikt","Limit reached"],["Gesloten","Closed"],
+  ["Gestemd ✓","Voted ✓"],["Stem +1","Vote +1"],["Zoeken","Search"],["Sluiten","Close"],["Privacy (AVG)","Privacy (GDPR)"],
+  ["Testmodus:","Test mode:"],["Ingelogd","Signed in"],["Overig","Other"],
+  ["Bijv. Dimmu Borgir, Gojira, Epica…","E.g. Dimmu Borgir, Gojira, Epica…"],["E-mailadres","Email address"],
+  ["Wachtwoord (minstens 6 tekens)","Password (at least 6 characters)"],["Zoek in de ranglijst op band of titel…","Search the chart by band or title…"],
+  ["Afspelen via Deezer","Play via Deezer"],["Open dit nummer in Deezer","Open this song in Deezer"],["Open dit nummer in Spotify","Open this song in Spotify"],
+  ["Subgenre voor een nieuw nummer","Subgenre for a new song"],
+  // met getallen
+  [/⏳ Stemmen kan tot /g,"⏳ Voting is open until "],[/\(nog (.+?)\)/g,"($1 left)"],[/\(over (.+?)\)/g,"(in $1)"],
+  [/🤫 De top (\d+) is nu geheim!/g,"🤫 The top $1 is now secret!"],[/Vanaf (.+?) wordt de top (\d+) geheim\./g,"From $1 the top $2 becomes secret."],
+  [/Wie staat er in de top (\d+)\? 🤫/g,"Who's in the top $1? 🤫"],
+  [/(\d+) van de (\d+)/g,"$1 of $2"],[/ stemmen gebruikt, je kunt nog (\d+) nummers kiezen\./g," votes, you can still pick $1 songs."],[/ stemmen gebruikt/g," votes"],
+  [/Je hebt er (\d+) of (\d+) gebruikt/g,"You've used $1 of $2"],[/Je hebt alle (\d+) stemmen gebruikt\./g,"You've used all $1 votes."],
+  [/Je hebt al (\d+) stemmen uitgebracht/g,"You've already cast $1 votes"],
+  [/Toon ook (\d+) weggefilterde resultaten/g,"Also show $1 filtered results"],[/(\d+) pop- en andere niet-rocknummers verborgen\. /g,"$1 pop and other non-rock songs hidden. "],
+  [/Op (.+?) beginnen we bij nummer (\d+)\./g,"On $1 we start at number $2."],
+  [/Nummer (\d+) volgt om (.+)/g,"Number $1 follows at $2"],[/📻 We gaan verder vanavond om (.+?) met nummer (\d+)/g,"📻 We continue tonight at $1 with number $2"],
+  [/📻 We gaan verder (.+?) om (.+?) met nummer (\d+)/g,"📻 We continue on $1 at $2 with number $3"],
+  [/Stem ingetrokken: /g,"Vote removed: "],[/🤘 Gestemd op /g,"🤘 Voted for "],[/Inloggen mislukt: /g,"Sign-in failed: "],
+  [/(\d+) dag(en)? en (\d+) uur/g,(m,a,b,c)=>a+" day"+(a==="1"?"":"s")+" and "+c+" hours"],[/(\d+) uur en (\d+) min/g,"$1 h $2 min"],
+  [/\bstemmers\b/g,"voters"],[/\bstemmer\b/g,"voter"],[/\bstemmen\b/g,"votes"],[/\bnummers\b/g,"songs"]
+];
+function tr(s){
+  if (LANG!=="en" || !s) return s;
+  for (const [a,b] of EN){ s = typeof a==="string" ? s.split(a).join(b) : s.replace(a,b); }
+  return s;
+}
+const TR_ATTR=["placeholder","title"];
+function trNode(n){
+  if (n.nodeType===3){
+    if (n.__set === n.data) return;            // door ons gezet
+    if (n.__nl === undefined || n.__set !== n.data) n.__nl = n.data;
+    const out = LANG==="en" ? tr(n.__nl) : n.__nl;
+    if (out !== n.data){ n.__set = out; n.data = out; } else n.__set = n.data;
+  } else if (n.nodeType===1){
+    if (n.tagName==="SCRIPT" || n.tagName==="STYLE") return;
+    for (const at of TR_ATTR) if (n.hasAttribute && n.hasAttribute(at)){
+      if (!n.dataset["nl_"+at] || (n.getAttribute(at)!==n.dataset["en_"+at] && n.getAttribute(at)!==n.dataset["nl_"+at])) n.dataset["nl_"+at]=n.getAttribute(at);
+      const v = LANG==="en" ? tr(n.dataset["nl_"+at]) : n.dataset["nl_"+at]; n.dataset["en_"+at]=v; if (n.getAttribute(at)!==v) n.setAttribute(at,v);
+    }
+    n.childNodes.forEach(trNode);
+  }
+}
+new MutationObserver(ms=>{ for (const m of ms){ if (m.type==="characterData") trNode(m.target); else m.addedNodes.forEach(trNode); } })
+  .observe(document.body,{subtree:true,childList:true,characterData:true});
+function setLang(l){
+  LANG=l; try{ localStorage.setItem("mt666_lang",l); }catch(e){}
+  document.documentElement.lang=l; const sw=$("langSw"); if (sw) sw.checked = (l==="en");
+  render(); renderUser(); trNode(document.body);
+}
+
 
 // ---------- Deezer (JSONP, werkt zonder account) ----------
 let dzN = 0;
@@ -411,7 +532,7 @@ let Store = Local;
 function removeBtn(song){
   const b=document.createElement("button"); b.className="ghost"; b.textContent="✕ Verwijderen";
   if (phase()!=="vote"){ b.disabled=true; return b; }
-  b.onclick = () => { if (confirm("Stem op \""+song.title+"\" van "+song.artist+" weghalen?")) doVote(song, b); };
+  b.onclick = () => { if (confirm(LANG==="en" ? "Remove your vote for \""+song.title+"\" by "+song.artist+"?" : "Stem op \""+song.title+"\" van "+song.artist+" weghalen?")) doVote(song, b); };
   return b;
 }
 async function doVote(song, btn){
@@ -441,8 +562,8 @@ const SIM = new URLSearchParams(location.search).get("sim");      // test: ?sim=
 const SIM_OFF = SIM && !isNaN(Date.parse(SIM)) ? Date.parse(SIM) - Date.now() : 0;
 const now = () => Date.now() + SIM_OFF;
 function phase(){ const t=now(); return t<CLOSE ? "vote" : t<START ? "wait" : t<DONE ? "live" : "done"; }
-const fmt = ms => new Date(ms).toLocaleString("nl-NL",{weekday:"short",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Amsterdam"});
-const fmtT = ms => new Date(ms).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Amsterdam"});
+const fmt = ms => new Date(ms).toLocaleString(LOC(),{weekday:"short",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Amsterdam"});
+const fmtT = ms => new Date(ms).toLocaleTimeString(LOC(),{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Amsterdam"});
 function left(ms){ const d=Math.max(0,ms-now()), dd=Math.floor(d/864e5), hh=Math.floor(d%864e5/36e5), mm=Math.floor(d%36e5/6e4);
   return dd ? dd+" dag"+(dd>1?"en":"")+" en "+hh+" uur" : hh ? hh+" uur en "+mm+" min" : mm+" min"; }
 function finalList(){
@@ -530,8 +651,8 @@ function renderShow(ph){
       acts.append(la, playBtn(s));
       const sp=document.createElement("a"); sp.className="spot"; sp.target="_blank"; sp.rel="noopener"; sp.href="https://open.spotify.com/search/"+encodeURIComponent(s.artist+" "+s.title); sp.onclick=e=>openSpotify(e,s); sp.textContent="Spotify"; acts.append(sp, deezerLink(s));
       card.append(acts);
-      if (k>1){ const nx=document.createElement("div"); nx.style.cssText="color:var(--muted);margin-top:8px;font-size:.9rem"; const ns=sc.startOf(k-1), sameDay=new Date(ns).toLocaleDateString("nl-NL",{timeZone:"Europe/Amsterdam"})===new Date(now()).toLocaleDateString("nl-NL",{timeZone:"Europe/Amsterdam"});
-        nx.textContent = playing ? "Nummer "+(k-1)+" volgt om "+fmtT(ns) : "📻 We gaan verder "+(sameDay?"vanavond":new Date(ns).toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Amsterdam"}))+" om "+fmtT(ns)+" met nummer "+(k-1); card.append(nx); }
+      if (k>1){ const nx=document.createElement("div"); nx.style.cssText="color:var(--muted);margin-top:8px;font-size:.9rem"; const ns=sc.startOf(k-1), sameDay=new Date(ns).toLocaleDateString(LOC(),{timeZone:"Europe/Amsterdam"})===new Date(now()).toLocaleDateString(LOC(),{timeZone:"Europe/Amsterdam"});
+        nx.textContent = playing ? "Nummer "+(k-1)+" volgt om "+fmtT(ns) : "📻 We gaan verder "+(sameDay?"vanavond":new Date(ns).toLocaleDateString(LOC(),{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Amsterdam"}))+" om "+fmtT(ns)+" met nummer "+(k-1); card.append(nx); }
       list.append(card);
       if (listenAlong && lastK!==null && lastK!==k) playSong(s);
       lastK=k;
@@ -590,7 +711,7 @@ function renderStatus(){
 }
 const SITE = "https://metaltop666.nl";
 function shareText(list){
-  return "🤘 Ik heb gestemd voor de Metal Top 666! Stem ook 👉 " + SITE + "/gestemd/\n\nMijn lijst:\n" +
+  return (LANG==="en" ? "🤘 I voted for the Metal Top 666! Vote too 👉 " + SITE + "/gestemd/\n\nMy list:\n" : "🤘 Ik heb gestemd voor de Metal Top 666! Stem ook 👉 " + SITE + "/gestemd/\n\nMijn lijst:\n") +
     list.map((s,i)=>(i+1)+". "+s.artist+" – "+s.title).join("\n");
 }
 async function shareTextNow(list){
@@ -797,7 +918,9 @@ if (FIREBASE_CONFIG && window.firebase){
   Local.load();
   showNotice("<b>Testmodus:</b> stemmen worden alleen in deze browser bewaard. Koppel Firebase (zie README) om de stemsite publiek te maken.");
 }
-renderUser(); render();
+$("langSw").checked = (LANG==="en"); $("langSw").onchange = e => setLang(e.target.checked ? "en" : "nl");
+document.documentElement.lang = LANG;
+renderUser(); render(); trNode(document.body);
 
 // ---- klok: fase/uitzending bijwerken ----
 let lastPhase=phase(), lastShowK=null;
