@@ -45,7 +45,8 @@
   .status.in{background:#13261b;border:1px solid #2c6b45;color:#bdf0cf}
   .status.out{background:#2a1d0c;border:1px solid #6b4a14;color:#f3d39a}
   .status button{margin-top:8px}
-  .tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+  .tabs{display:flex;gap:6px;margin:12px 0}
+  .tabs button{flex:1;padding:9px 6px;white-space:nowrap}
   .modal{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:30;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
   .modal .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:640px;width:100%;padding:18px}
   .modal h2{margin:0 0 4px;font-size:1.6rem}
@@ -89,7 +90,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.2</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.3</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -103,8 +104,8 @@
 
   <div class="tabs">
     <button id="tabRank" class="active">🏆 Ranglijst</button>
-    <button id="tabSearch">🔍 Zoek in Deezer &amp; stem</button>
-    <button id="tabMine">⭐ Mijn stemmen</button>
+    <button id="tabSearch">🔍 Zoeken</button>
+    <button id="tabMine">⭐ Mijn lijst</button>
   </div>
 
   <section id="rankPanel" class="panel">
@@ -396,7 +397,7 @@ function render(){
 function renderStatus(){
   const bar = $("statusBar"), n = state.myVotes.size;
   if (state.live && !state.user){
-    bar.innerHTML = '<div class="status out">👉 Log eerst in om te kunnen stemmen: met Google, of met je e-mailadres en een wachtwoord.<br><button id="loginBtn2">Inloggen of account aanmaken</button></div>';
+    bar.innerHTML = '<div class="status out" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>👉 Log in om te stemmen</span><button id="loginBtn2">Inloggen</button></div>';
     $("loginBtn2").onclick = openLogin;
     return;
   }
@@ -538,7 +539,7 @@ function openLogin(){
 }
 function renderUser(){
   if (!state.live){ $("loginBtn").hidden = $("logoutBtn").hidden = true; return; }
-  $("loginBtn").hidden = !!state.user; $("logoutBtn").hidden = !state.user;
+  $("loginBtn").hidden = true; $("logoutBtn").hidden = !state.user;
   $("userName").textContent = state.user ? (state.user.displayName||state.user.email||"Ingelogd") : "";
 }
 function showNotice(html, err){ $("modeNotice").innerHTML = '<div class="notice'+(err?' err':'')+'">'+html+'</div>'; }
