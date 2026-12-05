@@ -11,6 +11,9 @@
 <meta property="og:url" content="https://metaltop666.nl/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Metal Top 666">
+<meta name="theme-color" content="#0b0b0d">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤘</text></svg>">
 <style>
   :root{
@@ -90,7 +93,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.3</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.4</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -617,6 +620,19 @@ if (FIREBASE_CONFIG && window.firebase){
   showNotice("<b>Testmodus:</b> stemmen worden alleen in deze browser bewaard. Koppel Firebase (zie README) om de stemsite publiek te maken.");
 }
 renderUser(); render();
+
+// ---- automatisch bijwerken (ook als de site als app op het beginscherm staat) ----
+const MY_VERSION = $("version").textContent.trim();
+async function checkUpdate(){
+  try{
+    const t = await fetch(location.pathname+"?check="+Date.now(), {cache:"no-store"}).then(r=>r.text());
+    const m = t.match(/id="version">(v[\d.]+)</);
+    if (m && m[1] !== MY_VERSION){ location.replace(location.pathname+"?v="+m[1].slice(1)); }
+  }catch(e){}
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
+window.addEventListener("pageshow", checkUpdate);
+setInterval(checkUpdate, 5*60*1000);
 })();
 </script>
 </body>
