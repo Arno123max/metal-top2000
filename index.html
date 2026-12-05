@@ -89,11 +89,11 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v1.9</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.0</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
-      <button id="loginBtn" class="ghost" hidden>Inloggen met Google</button>
+      <button id="loginBtn" class="ghost" hidden>Inloggen</button>
       <button id="logoutBtn" class="ghost" hidden>Uitloggen</button>
     </div>
   </header>
@@ -130,7 +130,7 @@
 
   <footer>
     <h3>Privacy (AVG)</h3>
-    Je logt in via Google; wij krijgen daarbij alleen een anonieme gebruikerscode te zien om te controleren dat iedereen maximaal 15 stemmen uitbrengt en niet twee keer op hetzelfde nummer stemt.
+    Je logt in via Google of met je e-mailadres en een wachtwoord (beheerd door Google Firebase); voor het stemmen gebruiken we alleen een anonieme gebruikerscode om te controleren dat iedereen maximaal 15 stemmen uitbrengt en niet twee keer op hetzelfde nummer stemt.
     We slaan geen e-mailadressen, namen of IP-adressen op in de ranglijst, gebruiken geen tracking- of advertentiecookies en delen niets met derden.
     Na afloop van de stemronde worden de stemgegevens verwijderd. De muziekspeler wordt geleverd door Deezer; de Spotify-knop opent het nummer bij Spotify. Daar gelden de voorwaarden van die diensten.
     <br><br>© <span id="yr"></span> Metal Top 666 · Een onafhankelijk fan-initiatief van Arno uit Someren, voor metal- en hardrockliefhebbers.
@@ -299,7 +299,7 @@ const Live = {
       }
       renderUser(); render();
     });
-    $("loginBtn").onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>toast("Inloggen mislukt: "+e.message));
+    $("loginBtn").onclick = openLogin;
     $("logoutBtn").onclick = () => auth.signOut();
   },
   async vote(song){
@@ -396,8 +396,8 @@ function render(){
 function renderStatus(){
   const bar = $("statusBar"), n = state.myVotes.size;
   if (state.live && !state.user){
-    bar.innerHTML = '<div class="status out">👉 Log eerst in met Google om te kunnen stemmen.<br><button id="loginBtn2">Inloggen met Google</button></div>';
-    $("loginBtn2").onclick = () => $("loginBtn").click();
+    bar.innerHTML = '<div class="status out">👉 Log eerst in om te kunnen stemmen: met Google, of met je e-mailadres en een wachtwoord.<br><button id="loginBtn2">Inloggen of account aanmaken</button></div>';
+    $("loginBtn2").onclick = openLogin;
     return;
   }
   bar.innerHTML = '<div class="status in">✅ Elke stem wordt <u>direct opgeslagen</u>, je hoeft niets in te dienen. Je hebt <b>'+n+' van de '+MAX_VOTES+'</b> stemmen gebruikt'+
@@ -485,10 +485,57 @@ function renderMine(){
   box.append(shareBar(mine));
   mine.forEach(s => box.append(songRow(s, "⭐", true)));
 }
+const AUTH_ERR = {
+  "auth/invalid-email":"Dat is geen geldig e-mailadres.",
+  "auth/missing-password":"Vul een wachtwoord in.",
+  "auth/weak-password":"Kies een wachtwoord van minstens 6 tekens.",
+  "auth/email-already-in-use":"Er bestaat al een account met dit e-mailadres. Kies \"Inloggen\".",
+  "auth/invalid-credential":"E-mailadres of wachtwoord klopt niet.",
+  "auth/invalid-login-credentials":"E-mailadres of wachtwoord klopt niet.",
+  "auth/wrong-password":"E-mailadres of wachtwoord klopt niet.",
+  "auth/user-not-found":"E-mailadres of wachtwoord klopt niet.",
+  "auth/too-many-requests":"Te veel pogingen. Probeer het over een paar minuten opnieuw.",
+  "auth/popup-closed-by-user":"Inloggen geannuleerd.",
+  "auth/network-request-failed":"Geen internetverbinding."
+};
+const authMsg = e => AUTH_ERR[e && e.code] || ("Inloggen mislukt: "+(e && e.message));
+function openLogin(){
+  if (!state.live) return;
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = '<div class="box" style="max-width:420px">'+
+    '<h2>Inloggen</h2><div style="color:var(--muted);margin-bottom:12px">Zo telt elke stem maar één keer.</div>'+
+    '<button id="lgGoogle" style="width:100%;background:#fff;color:#222">Inloggen met Google</button>'+
+    '<div style="text-align:center;color:var(--muted);margin:14px 0">of met e-mail</div>'+
+    '<input id="lgEmail" type="email" autocomplete="email" placeholder="E-mailadres" style="width:100%;margin-bottom:8px">'+
+    '<input id="lgPass" type="password" autocomplete="current-password" placeholder="Wachtwoord (minstens 6 tekens)" style="width:100%;margin-bottom:8px">'+
+    '<div id="lgErr" style="color:#ffb3b3;min-height:1.2em;margin-bottom:6px"></div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+      '<button id="lgIn">Inloggen</button>'+
+      '<button id="lgNew" class="ghost">Nieuw account aanmaken</button></div>'+
+    '<div style="margin-top:10px;display:flex;justify-content:space-between;gap:8px">'+
+      '<a href="#" id="lgForgot">Wachtwoord vergeten?</a><a href="#" id="lgClose">Sluiten</a></div>'+
+    '<div style="color:var(--muted);font-size:.8rem;margin-top:12px">Je wachtwoord wordt versleuteld bewaard door Google Firebase; wij kunnen het niet zien. Je e-mailadres verschijnt nergens op de site.</div>'+
+    '</div>';
+  document.body.append(m);
+  const err = t => { m.querySelector("#lgErr").textContent = t||""; };
+  const done = () => { m.remove(); toast("Ingelogd 🤘 Je kunt nu stemmen"); };
+  const email = () => m.querySelector("#lgEmail").value.trim(), pass = () => m.querySelector("#lgPass").value;
+  m.querySelector("#lgGoogle").onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(done).catch(e=>err(authMsg(e)));
+  m.querySelector("#lgIn").onclick = () => { err(); auth.signInWithEmailAndPassword(email(), pass()).then(done).catch(e=>err(authMsg(e))); };
+  m.querySelector("#lgNew").onclick = () => { err(); auth.createUserWithEmailAndPassword(email(), pass()).then(done).catch(e=>err(authMsg(e))); };
+  m.querySelector("#lgPass").onkeydown = e => { if (e.key==="Enter") m.querySelector("#lgIn").click(); };
+  m.querySelector("#lgForgot").onclick = e => { e.preventDefault();
+    if (!email()) return err("Vul eerst je e-mailadres in.");
+    auth.languageCode = "nl";
+    auth.sendPasswordResetEmail(email()).then(()=>err("Als dit adres bij ons bekend is, ontvang je een mail om je wachtwoord opnieuw in te stellen (kijk ook in je spam).")).catch(e=>err(authMsg(e)));
+  };
+  m.querySelector("#lgClose").onclick = e => { e.preventDefault(); m.remove(); };
+  m.onclick = e => { if (e.target === m) m.remove(); };
+}
 function renderUser(){
   if (!state.live){ $("loginBtn").hidden = $("logoutBtn").hidden = true; return; }
   $("loginBtn").hidden = !!state.user; $("logoutBtn").hidden = !state.user;
-  $("userName").textContent = state.user ? (state.user.displayName||"Ingelogd") : "";
+  $("userName").textContent = state.user ? (state.user.displayName||state.user.email||"Ingelogd") : "";
 }
 function showNotice(html, err){ $("modeNotice").innerHTML = '<div class="notice'+(err?' err':'')+'">'+html+'</div>'; }
 
