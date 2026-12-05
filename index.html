@@ -84,7 +84,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v1.7</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v1.8</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -403,9 +403,8 @@ function renderStatus(){
 }
 const SITE = "https://metaltop666.nl";
 function shareText(list){
-  return "🤘 Mijn stemmen voor de Metal Top 666:\n\n" +
-    list.map((s,i)=>(i+1)+". "+s.artist+" – "+s.title).join("\n") +
-    "\n\nStem jij ook? 👉 " + SITE;
+  return "🤘 Ik heb gestemd voor de Metal Top 666! Stem ook 👉 " + SITE + "/gestemd/\n\nMijn lijst:\n" +
+    list.map((s,i)=>(i+1)+". "+s.artist+" – "+s.title).join("\n");
 }
 async function shareTextNow(list){
   const text = shareText(list);
@@ -439,7 +438,7 @@ async function shareImage(list){
   const blob = await makeImage(list);
   const file = new File([blob],"metaltop666-mijn-stemmen.png",{type:"image/png"});
   if (navigator.canShare && navigator.canShare({files:[file]})){
-    try{ await navigator.share({files:[file], title:"Metal Top 666", text:"Stem jij ook? 👉 "+SITE}); return; }
+    try{ await navigator.share({files:[file], title:"Metal Top 666", text:"🤘 Ik heb gestemd voor de Metal Top 666! Stem ook 👉 "+SITE+"/gestemd/"}); return; }
     catch(e){ if (e.name==="AbortError") return; }
   }
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=file.name; a.click();
@@ -450,7 +449,7 @@ function renderMine(){
   const mine = [...state.myVotes].map(id => state.songs.get(id)).filter(Boolean).sort((a,b)=>(b.votes||0)-(a.votes||0));
   if (!mine.length){ box.innerHTML = '<div class="empty">Je hebt nog niet gestemd.</div>'; return; }
   const bar = document.createElement("div"); bar.className = "share";
-  const txt = encodeURIComponent(shareText(mine)), url = encodeURIComponent(SITE);
+  const txt = encodeURIComponent(shareText(mine)), url = encodeURIComponent(SITE+"/gestemd/");
   bar.innerHTML =
     '<button id="shImg">🖼️ Deel als afbeelding</button>'+
     '<button id="shTxt" class="ghost">📤 Deel als tekst</button>'+
