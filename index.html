@@ -72,7 +72,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v1.4</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v1.5</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -176,17 +176,31 @@ $("yr").textContent = new Date().getFullYear();
 
 // ---------- Deezer (JSONP, werkt zonder account) ----------
 let dzN = 0;
-function deezerSearch(q, limit=15){
+function dzCall(path){
   return new Promise((resolve,reject)=>{
     const cb = "__dz"+(++dzN)+"_"+Date.now();
     const s = document.createElement("script");
     const done = () => { delete window[cb]; s.remove(); };
     const timer = setTimeout(()=>{ done(); reject(new Error("timeout")); }, 9000);
-    window[cb] = d => { clearTimeout(timer); done(); resolve(d && d.data ? d.data : []); };
+    window[cb] = d => { clearTimeout(timer); done(); resolve(d||{}); };
     s.onerror = () => { clearTimeout(timer); done(); reject(new Error("netwerk")); };
-    s.src = "https://api.deezer.com/search?q="+encodeURIComponent(q)+"&limit="+limit+"&output=jsonp&callback="+cb;
+    s.src = "https://api.deezer.com/"+path+(path.includes("?")?"&":"?")+"output=jsonp&callback="+cb;
     document.head.appendChild(s);
   });
+}
+async function deezerSearch(q, limit=15){ const d = await dzCall("search?q="+encodeURIComponent(q)+"&limit="+limit); return d.data||[]; }
+// Deezer-genres die we toelaten: Rock (152) en Metal (464)
+const ROCK_GENRES = new Set([152, 464]);
+const albumGenre = new Map();
+async function albumIsRock(albumId){
+  if (!albumId) return null;
+  if (!albumGenre.has(albumId)){
+    albumGenre.set(albumId, dzCall("album/"+albumId).then(a=>{
+      const ids = [a.genre_id, ...((a.genres&&a.genres.data)||[]).map(g=>g.id)].filter(x=>x>0);
+      return ids.length ? ids.some(id=>ROCK_GENRES.has(id)) : null;
+    }).catch(()=>null));
+  }
+  return albumGenre.get(albumId);
 }
 function playTrack(id){
   $("player").innerHTML = '<iframe title="Deezer-speler" allow="encrypted-media; clipboard-write" src="https://widget.deezer.com/widget/dark/track/'+encodeURIComponent(id)+'?autoplay=true"></iframe>';
@@ -363,22 +377,50 @@ function showNotice(html, err){ $("modeNotice").innerHTML = '<div class="notice'
 
 // ---------- Deezer-zoekscherm ----------
 let dzLast = [];
+let dzHidden = 0, dzShowAll = false, dzAll = [];
 async function runDz(){
   const q = $("dzQuery").value.trim(); if (!q) return;
   $("dzResults").innerHTML = '<div class="empty">Zoeken in Deezer…</div>';
-  try{ dzLast = await deezerSearch(q, 20); renderDz(); }
+  dzShowAll = false;
+  try{
+    // 1) is de zoekterm precies een band? Dan eerst de bekendste nummers van die band
+    let tracks = [];
+    try{
+      const ar = await dzCall("search/artist?q="+encodeURIComponent(q)+"&limit=5");
+      const hit = (ar.data||[]).find(a => norm(a.name) === norm(q));
+      if (hit){ const top = await dzCall("artist/"+hit.id+"/top?limit=25"); tracks = top.data||[]; }
+    }catch(e){}
+    // 2) gewone zoekopdracht erbij
+    const more = await deezerSearch(q, 50);
+    const seen = new Set(tracks.map(t=>t.id));
+    more.forEach(t=>{ if(!seen.has(t.id)){ seen.add(t.id); tracks.push(t); } });
+    // 3) popmuziek eruit: alleen albums met genre Rock of Metal
+    const flags = await Promise.all(tracks.map(t => albumIsRock(t.album && t.album.id)));
+    dzAll = tracks;
+    dzLast = tracks.filter((t,i)=>flags[i]===true);
+    dzHidden = tracks.length - dzLast.length;
+    renderDz();
+  }
   catch(e){ $("dzResults").innerHTML = '<div class="empty">Deezer is even niet bereikbaar. Probeer het zo nog eens.</div>'; }
 }
 function renderDz(){
   const box = $("dzResults"); box.innerHTML="";
-  if (!dzLast.length){ box.innerHTML='<div class="empty">Geen resultaten.</div>'; return; }
-  dzLast.forEach(t=>{
+  const list = dzShowAll ? dzAll : dzLast;
+  if (!list.length) box.innerHTML='<div class="empty">Geen metal- of rocknummers gevonden. Probeer de bandnaam, of de bandnaam plus de titel.</div>';
+  list.forEach(t=>{
     const id = songIdOf(t.artist.name, t.title);
     const existing = state.songs.get(id);
     const song = existing ? {...existing, deezerId: existing.deezerId||t.id, cover: existing.cover||(t.album&&t.album.cover_small)} :
       {id, artist:t.artist.name, title:t.title_short||t.title, genre:$("dzGenre").value, deezerId:t.id, cover:t.album&&t.album.cover_small, votes:0};
     box.append(songRow(song, existing && existing.votes ? "✓" : "", !!existing));
   });
+  if (dzHidden > 0){
+    const n = document.createElement("div"); n.className="empty";
+    const b = document.createElement("button"); b.className="ghost";
+    b.textContent = dzShowAll ? "Alleen metal & rock tonen" : "Toon ook "+dzHidden+" weggefilterde resultaten";
+    b.onclick = () => { dzShowAll = !dzShowAll; renderDz(); };
+    n.append(dzShowAll ? "" : dzHidden+" pop- en andere niet-rocknummers verborgen. ", b); box.append(n);
+  }
 }
 
 // ---------- start ----------
