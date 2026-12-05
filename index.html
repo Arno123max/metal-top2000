@@ -103,7 +103,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v3.4</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v3.5</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -433,7 +433,7 @@ async function doVote(song, btn){
 // ---------- weergave ----------
 // ---------- planning: stemmen & uitzending ----------
 const CLOSE = Date.parse("2026-12-26T22:59:59Z");   // za 26 dec 23:59 (NL-tijd)
-const START = Date.parse("2026-12-27T09:00:00Z");   // zo 27 dec 10:00
+const START = Date.parse("2026-12-26T23:00:00Z");   // zo 27 dec 00:00 (uitzenddagen beginnen)
 const LAST  = Date.parse("2026-12-31T22:50:00Z");   // do 31 dec 23:50: nummer 1
 const DONE  = Date.parse("2026-12-31T23:00:00Z");   // 1 jan 00:00
 const HIDE_TOP = 20, HIDE_FROM = CLOSE - 7*864e5;     // laatste week: top 20 geheim
@@ -449,8 +449,21 @@ function finalList(){
   return [...state.songs.values()].filter(s=>(s.votes||0)>0)
     .sort((a,b)=>(b.votes||0)-(a.votes||0) || a.artist.localeCompare(b.artist) || a.title.localeCompare(b.title)).slice(0,LIST_SIZE);
 }
-function schedule(N){ const slot = N>1 ? (LAST-START)/(N-1) : 0;
-  return { slot, startOf:k=>START+(N-k)*slot, current:()=>{ if(!N) return 0; if(!slot) return 1; return Math.max(1, N-Math.floor((now()-START)/slot)); } }; }
+// Elke avond (27 t/m 31 dec) een blok dat eindigt om 23:50; nummers direct achter elkaar.
+const NIGHTS = 5, BLOCK_MIN = 230, MAX_SLOT_MIN = 4.5;      // 20:00-23:50, max 4,5 min per nummer
+const nightEnd = d => Date.UTC(2026,11,27+d,22,50);        // 23:50 NL-tijd
+function schedule(N){
+  const per = Math.max(1, Math.ceil(N/NIGHTS));
+  function startOf(k){
+    const grp = Math.floor((k-1)/per), night = NIGHTS-1-grp;
+    const lo = grp*per+1, hi = Math.min(N, lo+per-1), m = hi-lo+1;
+    const slot = Math.min(BLOCK_MIN/m, MAX_SLOT_MIN)*6e4, j = hi-k;
+    return nightEnd(night) - (m-1-j)*slot;
+  }
+  function slotOf(k){ const grp=Math.floor((k-1)/per), lo=grp*per+1, hi=Math.min(N,lo+per-1); return Math.min(BLOCK_MIN/(hi-lo+1), MAX_SLOT_MIN)*6e4; }
+  function current(){ if (!N || now() < startOf(N)) return 0; let k=N; while (k>1 && startOf(k-1) <= now()) k--; return k; }
+  return { startOf, slotOf, current };
+}
 function renderCounter(){
   const votes=[...state.songs.values()].reduce((a,s)=>a+(s.votes||0),0);
   const v=state.voters;
@@ -459,10 +472,10 @@ function renderCounter(){
 }
 function renderPhase(){
   const ph=phase(), bar=$("phaseBar");
-  if (ph==="vote") bar.innerHTML='<div class="phase">⏳ Stemmen kan tot '+fmt(CLOSE)+' <small>(nog '+left(CLOSE)+')</small><br><small>De uitzending van 666 naar 1 start '+fmt(START)+'. '+
+  if (ph==="vote") bar.innerHTML='<div class="phase">⏳ Stemmen kan tot '+fmt(CLOSE)+' <small>(nog '+left(CLOSE)+')</small><br><small>Uitzending van 666 naar 1: elke avond van 27 t/m 31 december, nummer 1 op oudejaarsavond om 23:50. '+
     (now()>=HIDE_FROM ? '🤫 De top '+HIDE_TOP+' is nu geheim!' : 'Vanaf '+fmt(HIDE_FROM)+' wordt de top '+HIDE_TOP+' geheim.')+'</small></div>';
-  else if (ph==="wait") bar.innerHTML='<div class="phase">🔒 Het stemmen is gesloten! 🎙️ De uitzending start '+fmt(START)+' <small>(over '+left(START)+')</small></div>';
-  else if (ph==="live") bar.innerHTML='<div class="phase">🔴 LIVE: de Metal Top 666 wordt nu uitgezonden. Nummer 1 valt op '+fmt(LAST)+'.</div>';
+  else if (ph==="wait"){ const fn=finalList().length, fs=schedule(fn).startOf(fn||1); bar.innerHTML='<div class="phase">🔒 Het stemmen is gesloten! 🎙️ De uitzending start '+fmt(fs)+' <small>(over '+left(fs)+')</small></div>'; }
+  else if (ph==="live") bar.innerHTML='<div class="phase">📻 De Metal Top 666 wordt uitgezonden: elke avond t/m 31 december, met nummer 1 op oudejaarsavond om 23:50.</div>';
   else bar.innerHTML='<div class="phase">🏁 De Metal Top 666 van 2026 is compleet. Bedankt voor het stemmen en luisteren! 🤘</div>';
 }
 let listenAlong=false, lastK=null;
@@ -503,12 +516,13 @@ function songRow(song, rankNo, showVotes){
 function renderShow(ph){
   const list=$("rankList"); list.innerHTML=""; $("rankFilter").parentElement.style.display = (ph==="done" ? "" : "none");
   const fl=finalList(), N=fl.length, sc=schedule(N);
-  if (ph==="wait"){ list.innerHTML='<div class="empty">🤫 De uitslag is geheim tot de uitzending.<br>Op '+fmt(START)+' gaan we van nummer '+(N||666)+' naar 1.</div>'; return; }
+  if (ph==="wait" || (ph==="live" && sc.current()===0)){ list.innerHTML='<div class="empty">🤫 De uitslag is geheim tot de uitzending.<br>'+(N ? 'Op '+fmt(sc.startOf(N))+' beginnen we bij nummer '+N+'.' : 'Er zijn geen stemmen uitgebracht.')+'<br><small>Elke avond t/m 31 december live, nummer 1 op oudejaarsavond om 23:50.</small></div>'; return; }
   if (ph==="live"){
     const k=sc.current(), s=fl[k-1];
     if (s){
       const card=document.createElement("div"); card.className="nowcard";
-      card.innerHTML='<div class="lbl">🔴 NU OP DE METAL TOP 666</div><div style="display:flex;gap:12px;align-items:center;margin-top:6px"><div class="pos">'+k+'</div><div><div class="tt">'+esc(s.title)+'</div><div style="color:var(--muted)">'+esc(s.artist)+' · '+(s.votes||0)+' stemmen</div></div></div>';
+      const playing = now() < sc.startOf(k) + sc.slotOf(k);
+      card.innerHTML='<div class="lbl">'+(playing ? '🔴 NU OP DE METAL TOP 666' : '⏸️ LAATST GESPEELD')+'</div><div style="display:flex;gap:12px;align-items:center;margin-top:6px"><div class="pos">'+k+'</div><div><div class="tt">'+esc(s.title)+'</div><div style="color:var(--muted)">'+esc(s.artist)+' · '+(s.votes||0)+' stemmen</div></div></div>';
       const acts=document.createElement("div"); acts.className="acts"; acts.style.marginTop="10px";
       const la=document.createElement("button"); la.textContent = listenAlong ? "🔊 Je luistert mee" : "🎧 Luister mee";
       if (listenAlong) la.className="voted";
@@ -516,7 +530,8 @@ function renderShow(ph){
       acts.append(la, playBtn(s));
       const sp=document.createElement("a"); sp.className="spot"; sp.target="_blank"; sp.rel="noopener"; sp.href="https://open.spotify.com/search/"+encodeURIComponent(s.artist+" "+s.title); sp.onclick=e=>openSpotify(e,s); sp.textContent="Spotify"; acts.append(sp, deezerLink(s));
       card.append(acts);
-      if (k>1){ const nx=document.createElement("div"); nx.style.cssText="color:var(--muted);margin-top:8px;font-size:.9rem"; nx.textContent="Nummer "+(k-1)+" volgt om "+fmtT(sc.startOf(k-1))+" ("+new Date(sc.startOf(k-1)).toLocaleDateString("nl-NL",{weekday:"short",day:"numeric",month:"short",timeZone:"Europe/Amsterdam"})+")"; card.append(nx); }
+      if (k>1){ const nx=document.createElement("div"); nx.style.cssText="color:var(--muted);margin-top:8px;font-size:.9rem"; const ns=sc.startOf(k-1), sameDay=new Date(ns).toLocaleDateString("nl-NL",{timeZone:"Europe/Amsterdam"})===new Date(now()).toLocaleDateString("nl-NL",{timeZone:"Europe/Amsterdam"});
+        nx.textContent = playing ? "Nummer "+(k-1)+" volgt om "+fmtT(ns) : "📻 We gaan verder "+(sameDay?"vanavond":new Date(ns).toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Amsterdam"}))+" om "+fmtT(ns)+" met nummer "+(k-1); card.append(nx); }
       list.append(card);
       if (listenAlong && lastK!==null && lastK!==k) playSong(s);
       lastK=k;
