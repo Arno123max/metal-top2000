@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metal &amp; Hardrock Top 2000</title>
+<meta name="description" content="Stem op je favoriete metal- en hardrocknummers. Maximaal 15 stemmen per persoon.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤘</text></svg>">
+<style>
+  :root{
+    --bg:#0b0b0d; --panel:#141418; --panel2:#1c1c22; --line:#2a2a33;
+    --text:#ececf1; --muted:#9a9aa6; --red:#d61f26; --red2:#ff3b30; --gold:#e8b04a; --ok:#3ccf7a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  body{padding-bottom:110px;background-image:radial-gradient(ellipse at top,rgba(214,31,38,.18),transparent 60%)}
+  a{color:var(--gold)}
+  .wrap{max-width:980px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px 0 8px}
+  h1{margin:0;font-size:clamp(1.5rem,4.5vw,2.4rem);letter-spacing:.04em;text-transform:uppercase;font-weight:900;
+     background:linear-gradient(180deg,#fff 0%,#bbb 45%,#777 55%,#ddd 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+     text-shadow:0 0 30px rgba(214,31,38,.25)}
+  h1 small{display:block;font-size:.42em;letter-spacing:.3em;color:var(--red2);-webkit-text-fill-color:var(--red2)}
+  .badge{font-size:.7rem;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--muted);vertical-align:middle;margin-left:6px;-webkit-text-fill-color:var(--muted)}
+  .userbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .counter{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:700}
+  .counter b{color:var(--gold)}
+  button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:9px 14px;font-weight:700;color:#fff;background:var(--red)}
+  button:hover{filter:brightness(1.12)}
+  button:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  button.voted{background:#1d3b29;color:var(--ok);border:1px solid #2c6b45}
+  button.play{background:var(--panel2);border:1px solid var(--line);padding:9px 11px}
+  .notice{background:#2a1d0c;border:1px solid #6b4a14;color:#f3d39a;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:.92rem}
+  .notice.err{background:#2a0f10;border-color:#6b1d20;color:#ffb3b3}
+  .tabs{display:flex;gap:8px;margin:14px 0}
+  .tabs button{background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+  .tabs button.active{background:var(--red);color:#fff;border-color:var(--red)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  input,select{font:inherit;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+  input{flex:1;min-width:180px}
+  .row{display:grid;grid-template-columns:44px 48px 1fr auto;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .rank{font-weight:900;font-size:1.15rem;text-align:center;color:var(--muted)}
+  .rank.top{color:var(--gold)}
+  .cover{width:48px;height:48px;border-radius:6px;background:#222 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:1.3rem}
+  .meta{min-width:0}
+  .meta .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta .a{color:var(--muted);font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tag{display:inline-block;font-size:.7rem;border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-left:4px;color:var(--muted)}
+  .acts{display:flex;gap:6px;align-items:center}
+  .votes{min-width:58px;text-align:right;font-weight:800}
+  .votes small{display:block;font-weight:400;color:var(--muted);font-size:.7rem}
+  .empty{color:var(--muted);text-align:center;padding:24px}
+  .player{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:2px solid var(--red);z-index:10}
+  .player iframe{display:block;width:100%;height:92px;border:0}
+  .player .hint{color:var(--muted);text-align:center;padding:14px;font-size:.9rem}
+  footer{color:var(--muted);font-size:.85rem;margin-top:22px;line-height:1.55}
+  footer h3{color:var(--text);font-size:1rem;margin:0 0 6px}
+  .toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#222;border:1px solid var(--line);padding:10px 16px;border-radius:10px;z-index:20;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+  .toast.show{opacity:1}
+  @media (max-width:560px){
+    .row{grid-template-columns:30px 40px 1fr;grid-template-areas:"r c m" "x x x"}
+    .cover{width:40px;height:40px}
+    .acts{grid-column:1/-1;justify-content:flex-end}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Metal &amp; Hardrock<small>TOP 2000 <span class="badge" id="version">v1.0</span></small></h1>
+    <div class="userbox">
+      <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
+      <span id="userName" style="color:var(--muted)"></span>
+      <button id="loginBtn" class="ghost" hidden>Inloggen met Google</button>
+      <button id="logoutBtn" class="ghost" hidden>Uitloggen</button>
+    </div>
+  </header>
+
+  <div id="modeNotice"></div>
+
+  <div class="tabs">
+    <button id="tabRank" class="active">🏆 Ranglijst</button>
+    <button id="tabSearch">🔍 Zoek in Deezer &amp; stem</button>
+  </div>
+
+  <section id="rankPanel" class="panel">
+    <div class="controls">
+      <input id="rankFilter" type="search" placeholder="Zoek in de ranglijst op band of titel…">
+      <select id="genreFilter"><option value="">Alle subgenres</option></select>
+    </div>
+    <div id="rankList"></div>
+  </section>
+
+  <section id="searchPanel" class="panel" hidden>
+    <div class="controls">
+      <input id="dzQuery" type="search" placeholder="Bijv. Dimmu Borgir, Gojira, Epica…">
+      <select id="dzGenre" title="Subgenre voor een nieuw nummer"></select>
+      <button id="dzBtn">Zoeken</button>
+    </div>
+    <div id="dzResults"><div class="empty">Zoek in de complete Deezer-catalogus en stem direct op elk nummer.</div></div>
+  </section>
+
+  <footer>
+    <h3>Privacy (AVG)</h3>
+    Je logt in via Google; wij krijgen daarbij alleen een anonieme gebruikerscode te zien om te controleren dat iedereen maximaal 15 stemmen uitbrengt en niet twee keer op hetzelfde nummer stemt.
+    We slaan geen e-mailadressen, namen of IP-adressen op in de ranglijst, gebruiken geen tracking- of advertentiecookies en delen niets met derden.
+    Na afloop van de stemronde worden de stemgegevens verwijderd. De muziekspeler wordt geleverd door Deezer; bij het afspelen gelden de voorwaarden van Deezer.
+    <br><br>© <span id="yr"></span> Metal &amp; Hardrock Top 2000 · Een fan-initiatief, niet verbonden aan NPO Radio 2.
+  </footer>
+</div>
+
+<div class="player" id="player"><div class="hint">▶ Klik op een afspeelknop om een nummer te beluisteren via Deezer</div></div>
+<div class="toast" id="toast"></div>
+
+<!-- ===================== FIREBASE INSTELLINGEN =====================
+     Plak hier de config van je eigen Firebase-project (zie README.md).
+     Laat op null staan om de site in lokale testmodus te gebruiken.   -->
+<script>
+const FIREBASE_CONFIG = null;
+</script>
+<!-- ================================================================ -->
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+(() => {
+"use strict";
+const MAX_VOTES = 15;
+const GENRES = ["Heavy Metal","Thrash Metal","Hardrock","Death Metal","Black Metal","Symphonic Metal","Power Metal","Doom Metal","Progressive Metal","Metalcore","Nu Metal","Industrial","Overig"];
+
+// Startlijst: deze klassiekers staan altijd klaar om op te stemmen (0 stemmen tot iemand stemt).
+const SEED = [
+  ["Metallica","Master of Puppets","Thrash Metal"],["Metallica","One","Thrash Metal"],["Metallica","Enter Sandman","Heavy Metal"],
+  ["Iron Maiden","The Trooper","Heavy Metal"],["Iron Maiden","Fear of the Dark","Heavy Metal"],["Iron Maiden","Hallowed Be Thy Name","Heavy Metal"],
+  ["Black Sabbath","Paranoid","Heavy Metal"],["Black Sabbath","War Pigs","Heavy Metal"],["Judas Priest","Painkiller","Heavy Metal"],
+  ["Slayer","Raining Blood","Thrash Metal"],["Slayer","Angel of Death","Thrash Metal"],["Megadeth","Holy Wars... The Punishment Due","Thrash Metal"],
+  ["Pantera","Walk","Heavy Metal"],["Pantera","Cowboys from Hell","Heavy Metal"],["Rammstein","Du hast","Industrial"],["Rammstein","Sonne","Industrial"],
+  ["AC/DC","Thunderstruck","Hardrock"],["AC/DC","Highway to Hell","Hardrock"],["Guns N' Roses","Paradise City","Hardrock"],["Guns N' Roses","Welcome to the Jungle","Hardrock"],
+  ["Led Zeppelin","Whole Lotta Love","Hardrock"],["Deep Purple","Smoke on the Water","Hardrock"],["Motörhead","Ace of Spades","Heavy Metal"],
+  ["Dio","Holy Diver","Heavy Metal"],["Ozzy Osbourne","Crazy Train","Heavy Metal"],["System of a Down","Chop Suey!","Nu Metal"],
+  ["Slipknot","Duality","Nu Metal"],["Tool","Schism","Progressive Metal"],["Gojira","Stranded","Progressive Metal"],
+  ["Nightwish","Ghost Love Score","Symphonic Metal"],["Within Temptation","Mother Earth","Symphonic Metal"],["Epica","Cry for the Moon","Symphonic Metal"],
+  ["Dimmu Borgir","Progenies of the Great Apocalypse","Black Metal"],["Amon Amarth","Twilight of the Thunder God","Death Metal"],
+  ["Sabaton","Primo Victoria","Power Metal"],["Avenged Sevenfold","Bat Country","Heavy Metal"],["Machine Head","Davidian","Thrash Metal"],
+  ["Opeth","Ghost of Perdition","Progressive Metal"],["Def Leppard","Pour Some Sugar on Me","Hardrock"],["Whitesnake","Here I Go Again","Hardrock"]
+];
+
+// ---------- hulpfuncties ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function norm(s){
+  return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")
+    .replace(/\s*[\(\[][^\)\]]*[\)\]]/g,"")          // (Remastered 2016), [Live] …
+    .replace(/\s+-\s+(remaster|live|edit|version|mono|stereo|single|radio).*$/,"")
+    .replace(/&/g," and ").replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
+}
+const songIdOf = (artist,title) => (norm(artist)+"__"+norm(title)).slice(0,120) || "onbekend";
+let toastT;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2600); }
+$("yr").textContent = new Date().getFullYear();
+
+// ---------- Deezer (JSONP, werkt zonder account) ----------
+let dzN = 0;
+function deezerSearch(q, limit=15){
+  return new Promise((resolve,reject)=>{
+    const cb = "__dz"+(++dzN)+"_"+Date.now();
+    const s = document.createElement("script");
+    const done = () => { delete window[cb]; s.remove(); };
+    const timer = setTimeout(()=>{ done(); reject(new Error("timeout")); }, 9000);
+    window[cb] = d => { clearTimeout(timer); done(); resolve(d && d.data ? d.data : []); };
+    s.onerror = () => { clearTimeout(timer); done(); reject(new Error("netwerk")); };
+    s.src = "https://api.deezer.com/search?q="+encodeURIComponent(q)+"&limit="+limit+"&output=jsonp&callback="+cb;
+    document.head.appendChild(s);
+  });
+}
+function playTrack(id){
+  $("player").innerHTML = '<iframe title="Deezer-speler" allow="encrypted-media; clipboard-write" src="https://widget.deezer.com/widget/dark/track/'+encodeURIComponent(id)+'?autoplay=true"></iframe>';
+}
+async function playSong(s){
+  if (s.deezerId) return playTrack(s.deezerId);
+  try{
+    const r = await deezerSearch(s.artist+" "+s.title, 5);
+    const hit = r.find(t => norm(t.artist.name)===norm(s.artist)) || r[0];
+    if (!hit) return toast("Niet gevonden op Deezer");
+    s.deezerId = hit.id; if (!s.cover) s.cover = hit.album && hit.album.cover_small;
+    playTrack(hit.id); render();
+  }catch(e){ toast("Deezer is even niet bereikbaar"); }
+}
+
+// ---------- status ----------
+const state = { songs:new Map(), myVotes:new Set(), user:null, live:false };
+function seedInto(map){
+  for (const [artist,title,genre] of SEED){
+    const id = songIdOf(artist,title);
+    if (!map.has(id)) map.set(id,{id,artist,title,genre,deezerId:null,cover:null,votes:0});
+  }
+}
+
+// ---------- opslag: lokaal (testmodus) ----------
+const LKEY = "metal_top2000_v2";
+const Local = {
+  load(){
+    try{ const d = JSON.parse(localStorage.getItem(LKEY)||"{}");
+      (d.songs||[]).forEach(s=>state.songs.set(s.id,s)); (d.mine||[]).forEach(id=>state.myVotes.add(id));
+    }catch(e){}
+    seedInto(state.songs);
+  },
+  save(){
+    try{ localStorage.setItem(LKEY, JSON.stringify({songs:[...state.songs.values()].filter(s=>s.votes>0), mine:[...state.myVotes]})); }catch(e){}
+  },
+  async vote(song){
+    if (state.myVotes.has(song.id)) return;
+    if (state.myVotes.size >= MAX_VOTES) throw new Error("limiet");
+    const s = state.songs.get(song.id) || {...song, votes:0};
+    s.votes++; state.songs.set(s.id,s); state.myVotes.add(s.id); this.save();
+  },
+  async unvote(song){
+    if (!state.myVotes.has(song.id)) return;
+    const s = state.songs.get(song.id); if (s) s.votes = Math.max(0,s.votes-1);
+    state.myVotes.delete(song.id); this.save();
+  }
+};
+
+// ---------- opslag: Firebase (live, gedeeld) ----------
+let db, auth, unsubMine = null;
+const Live = {
+  init(){
+    firebase.initializeApp(FIREBASE_CONFIG);
+    auth = firebase.auth(); db = firebase.firestore();
+    seedInto(state.songs);
+    db.collection("songs").orderBy("votes","desc").limit(2000).onSnapshot(snap=>{
+      const m = new Map();
+      snap.forEach(d => m.set(d.id, {id:d.id, ...d.data()}));
+      seedInto(m);
+      // eerder opgezochte Deezer-ID's van startnummers bewaren
+      for (const [id,s] of state.songs) if (m.has(id) && !m.get(id).deezerId && s.deezerId){ m.get(id).deezerId=s.deezerId; m.get(id).cover=m.get(id).cover||s.cover; }
+      state.songs = m; render();
+    }, err => showNotice("Kan de ranglijst niet laden: "+err.message, true));
+    auth.onAuthStateChanged(u=>{
+      state.user = u; state.myVotes = new Set();
+      if (unsubMine){ unsubMine(); unsubMine=null; }
+      if (u){
+        unsubMine = db.collection("votes").where("uid","==",u.uid).onSnapshot(snap=>{
+          state.myVotes = new Set(snap.docs.map(d=>d.data().songId)); render();
+        });
+      }
+      renderUser(); render();
+    });
+    $("loginBtn").onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>toast("Inloggen mislukt: "+e.message));
+    $("logoutBtn").onclick = () => auth.signOut();
+  },
+  async vote(song){
+    const uid = state.user.uid;
+    const songRef = db.collection("songs").doc(song.id);
+    const voteRef = db.collection("votes").doc(uid+"_"+song.id);
+    const userRef = db.collection("users").doc(uid);
+    await db.runTransaction(async tx=>{
+      const [s,v,u] = await Promise.all([tx.get(songRef),tx.get(voteRef),tx.get(userRef)]);
+      if (v.exists) throw new Error("al");
+      const count = u.exists ? u.data().count : 0;
+      if (count >= MAX_VOTES) throw new Error("limiet");
+      if (s.exists) tx.update(songRef,{votes:s.data().votes+1});
+      else tx.set(songRef,{artist:song.artist.slice(0,100), title:song.title.slice(0,150), genre:GENRES.includes(song.genre)?song.genre:"Overig",
+                           deezerId:song.deezerId||null, cover:song.cover||null, votes:1, createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+      tx.set(voteRef,{uid, songId:song.id});
+      tx.set(userRef,{count:count+1, lastSong:song.id});
+    });
+  },
+  async unvote(song){
+    const uid = state.user.uid;
+    const songRef = db.collection("songs").doc(song.id);
+    const voteRef = db.collection("votes").doc(uid+"_"+song.id);
+    const userRef = db.collection("users").doc(uid);
+    await db.runTransaction(async tx=>{
+      const [s,v,u] = await Promise.all([tx.get(songRef),tx.get(voteRef),tx.get(userRef)]);
+      if (!v.exists || !s.exists || !u.exists) return;
+      tx.update(songRef,{votes:s.data().votes-1});
+      tx.delete(voteRef);
+      tx.set(userRef,{count:u.data().count-1, lastSong:song.id});
+    });
+  }
+};
+let Store = Local;
+
+// ---------- acties ----------
+async function doVote(song, btn){
+  if (state.live && !state.user){ toast("Log eerst in met Google om te stemmen"); return; }
+  if (btn) btn.disabled = true;
+  try{
+    if (state.myVotes.has(song.id)){
+      await Store.unvote(song); toast("Stem ingetrokken: "+song.title);
+    } else {
+      if (state.myVotes.size >= MAX_VOTES){ toast("Je hebt al "+MAX_VOTES+" stemmen uitgebracht"); return; }
+      await Store.vote(song); toast("🤘 Gestemd op "+song.artist+" – "+song.title);
+    }
+  }catch(e){
+    toast(e.message==="limiet" ? "Je hebt al "+MAX_VOTES+" stemmen uitgebracht" : e.message==="al" ? "Je hebt hier al op gestemd" : "Stemmen mislukt: "+e.message);
+  }finally{ if (btn) btn.disabled = false; render(); if (!$("searchPanel").hidden) renderDz(); }
+}
+
+// ---------- weergave ----------
+function voteBtn(song){
+  const mine = state.myVotes.has(song.id);
+  const full = state.myVotes.size >= MAX_VOTES;
+  const b = document.createElement("button");
+  if (mine){ b.className="voted"; b.textContent="Gestemd ✓"; b.title="Klik om je stem in te trekken"; }
+  else { b.textContent = full ? "Limiet bereikt" : "Stem +1"; b.disabled = full; }
+  b.onclick = () => doVote(song, b);
+  return b;
+}
+function playBtn(song){
+  const b = document.createElement("button"); b.className="play"; b.textContent="▶"; b.title="Afspelen via Deezer";
+  b.onclick = () => playSong(song); return b;
+}
+function songRow(song, rankNo, showVotes){
+  const row = document.createElement("div"); row.className="row";
+  row.innerHTML =
+    '<div class="rank'+(rankNo && rankNo<=3?' top':'')+'">'+(rankNo||"")+'</div>'+
+    '<div class="cover"'+(song.cover?' style="background-image:url(\''+esc(song.cover)+'\')"':'')+'>'+(song.cover?'':'🎸')+'</div>'+
+    '<div class="meta"><div class="t">'+esc(song.title)+'</div><div class="a">'+esc(song.artist)+'<span class="tag">'+esc(song.genre||"Overig")+'</span></div></div>';
+  const acts = document.createElement("div"); acts.className="acts";
+  if (showVotes){ const v=document.createElement("div"); v.className="votes"; v.innerHTML=(song.votes||0)+"<small>stemmen</small>"; acts.append(v); }
+  acts.append(playBtn(song), voteBtn(song));
+  row.append(acts); return row;
+}
+function render(){
+  $("myCount").textContent = state.myVotes.size;
+  const q = norm($("rankFilter").value), g = $("genreFilter").value;
+  const all = [...state.songs.values()].sort((a,b)=>(b.votes||0)-(a.votes||0) || a.artist.localeCompare(b.artist) || a.title.localeCompare(b.title));
+  const list = $("rankList"); list.innerHTML="";
+  let shown = 0;
+  all.forEach((s,i)=>{
+    if (g && s.genre!==g) return;
+    if (q && !(norm(s.artist)+"_"+norm(s.title)).includes(q)) return;
+    list.append(songRow(s, (s.votes||0)>0 ? i+1 : "–", true)); shown++;
+  });
+  if (!shown) list.innerHTML = '<div class="empty">Niets gevonden in de ranglijst. Zoek het nummer via <b>🔍 Zoek in Deezer</b> en stem erop om het toe te voegen.</div>';
+}
+function renderUser(){
+  if (!state.live){ $("loginBtn").hidden = $("logoutBtn").hidden = true; return; }
+  $("loginBtn").hidden = !!state.user; $("logoutBtn").hidden = !state.user;
+  $("userName").textContent = state.user ? (state.user.displayName||"Ingelogd") : "";
+}
+function showNotice(html, err){ $("modeNotice").innerHTML = '<div class="notice'+(err?' err':'')+'">'+html+'</div>'; }
+
+// ---------- Deezer-zoekscherm ----------
+let dzLast = [];
+async function runDz(){
+  const q = $("dzQuery").value.trim(); if (!q) return;
+  $("dzResults").innerHTML = '<div class="empty">Zoeken in Deezer…</div>';
+  try{ dzLast = await deezerSearch(q, 20); renderDz(); }
+  catch(e){ $("dzResults").innerHTML = '<div class="empty">Deezer is even niet bereikbaar. Probeer het zo nog eens.</div>'; }
+}
+function renderDz(){
+  const box = $("dzResults"); box.innerHTML="";
+  if (!dzLast.length){ box.innerHTML='<div class="empty">Geen resultaten.</div>'; return; }
+  dzLast.forEach(t=>{
+    const id = songIdOf(t.artist.name, t.title);
+    const existing = state.songs.get(id);
+    const song = existing ? {...existing, deezerId: existing.deezerId||t.id, cover: existing.cover||(t.album&&t.album.cover_small)} :
+      {id, artist:t.artist.name, title:t.title_short||t.title, genre:$("dzGenre").value, deezerId:t.id, cover:t.album&&t.album.cover_small, votes:0};
+    box.append(songRow(song, existing && existing.votes ? "✓" : "", !!existing));
+  });
+}
+
+// ---------- start ----------
+GENRES.forEach(g=>{ $("genreFilter").add(new Option(g,g)); $("dzGenre").add(new Option("Subgenre: "+g,g)); });
+$("dzGenre").value = "Heavy Metal";
+$("rankFilter").oninput = render; $("genreFilter").onchange = render;
+$("dzBtn").onclick = runDz; $("dzQuery").onkeydown = e => { if (e.key==="Enter") runDz(); };
+$("dzGenre").onchange = () => dzLast.length && renderDz();
+$("tabRank").onclick = () => { $("rankPanel").hidden=false; $("searchPanel").hidden=true; $("tabRank").classList.add("active"); $("tabSearch").classList.remove("active"); };
+$("tabSearch").onclick = () => { $("rankPanel").hidden=true; $("searchPanel").hidden=false; $("tabSearch").classList.add("active"); $("tabRank").classList.remove("active"); $("dzQuery").focus(); };
+
+if (FIREBASE_CONFIG && window.firebase){
+  try{ Live.init(); Store = Live; state.live = true; }
+  catch(e){ Store = Local; Local.load(); showNotice("Live database niet bereikbaar, de site draait in lokale testmodus. ("+esc(e.message)+")", true); }
+} else {
+  Local.load();
+  showNotice("<b>Testmodus:</b> stemmen worden alleen in deze browser bewaard. Koppel Firebase (zie README) om de stemsite publiek te maken.");
+}
+renderUser(); render();
+})();
+</script>
+</body>
+</html>

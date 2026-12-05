@@ -1,0 +1,68 @@
+rules_version = '2';
+// Beveiligingsregels voor de Metal & Hardrock Top 2000.
+// De database dwingt zelf af: alleen ingelogd stemmen, max. 15 stemmen per persoon,
+// 1 stem per nummer, en tellers kunnen alleen per 1 omhoog of omlaag.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function votePath(songId) { return /databases/$(db)/documents/votes/$(request.auth.uid + '_' + songId); }
+    function userPath() { return /databases/$(db)/documents/users/$(request.auth.uid); }
+    function songPath(songId) { return /databases/$(db)/documents/songs/$(songId); }
+    function countBefore() { return exists(userPath()) ? get(userPath()).data.count : 0; }
+    function votesBefore(songId) { return exists(songPath(songId)) ? get(songPath(songId)).data.votes : 0; }
+    function addsVote(songId) { return existsAfter(votePath(songId)) && !exists(votePath(songId)); }
+    function removesVote(songId) { return exists(votePath(songId)) && !existsAfter(votePath(songId)); }
+
+    match /songs/{songId} {
+      allow read: if true;
+
+      allow create: if signedIn()
+        && songId.matches('^[a-z0-9_]{1,120}$')
+        && request.resource.data.keys().hasOnly(['artist','title','genre','deezerId','cover','votes','createdAt'])
+        && request.resource.data.artist is string && request.resource.data.artist.size() > 0 && request.resource.data.artist.size() <= 100
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 150
+        && request.resource.data.genre in ['Heavy Metal','Thrash Metal','Hardrock','Death Metal','Black Metal','Symphonic Metal','Power Metal','Doom Metal','Progressive Metal','Metalcore','Nu Metal','Industrial','Overig']
+        && (request.resource.data.deezerId == null || request.resource.data.deezerId is int)
+        && (request.resource.data.cover == null || (request.resource.data.cover is string && request.resource.data.cover.size() <= 300 && request.resource.data.cover.matches('^https://.*')))
+        && request.resource.data.votes == 1
+        && request.resource.data.createdAt == request.time
+        && addsVote(songId);
+
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
+        && ((request.resource.data.votes == resource.data.votes + 1 && addsVote(songId))
+         || (request.resource.data.votes == resource.data.votes - 1 && removesVote(songId)));
+    }
+
+    match /votes/{voteId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','songId'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.songId is string
+        && voteId == request.auth.uid + '_' + request.resource.data.songId
+        && getAfter(userPath()).data.count == countBefore() + 1
+        && getAfter(userPath()).data.count <= 15
+        && getAfter(songPath(request.resource.data.songId)).data.votes == votesBefore(request.resource.data.songId) + 1;
+
+      allow delete: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && getAfter(userPath()).data.count == countBefore() - 1
+        && getAfter(songPath(resource.data.songId)).data.votes == votesBefore(resource.data.songId) - 1;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['count','lastSong'])
+        && request.resource.data.count is int
+        && request.resource.data.count >= 0 && request.resource.data.count <= 15
+        && request.resource.data.lastSong is string
+        && ((request.resource.data.count == countBefore() + 1 && addsVote(request.resource.data.lastSong))
+         || (request.resource.data.count == countBefore() - 1 && removesVote(request.resource.data.lastSong)));
+    }
+  }
+}
