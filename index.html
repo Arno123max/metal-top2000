@@ -100,7 +100,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.7</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.8</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -110,6 +110,7 @@
   </header>
 
   <div id="modeNotice"></div>
+  <div id="counter" style="margin:10px 0 0;color:var(--muted);font-weight:700"></div>
   <div id="phaseBar"></div>
   <div id="statusBar"></div>
 
@@ -301,6 +302,7 @@ const Live = {
       for (const [id,s] of state.songs) if (m.has(id) && !m.get(id).deezerId && s.deezerId){ m.get(id).deezerId=s.deezerId; m.get(id).cover=m.get(id).cover||s.cover; }
       state.songs = m; render();
     }, err => showNotice("Kan de ranglijst niet laden: "+err.message, true));
+    db.collection("stats").doc("global").onSnapshot(d=>{ state.voters = d.exists ? d.data().voters : null; renderCounter(); }, ()=>{});
     auth.onAuthStateChanged(u=>{
       state.user = u; state.myVotes = new Set();
       if (unsubMine){ unsubMine(); unsubMine=null; }
@@ -319,8 +321,9 @@ const Live = {
     const songRef = db.collection("songs").doc(song.id);
     const voteRef = db.collection("votes").doc(uid+"_"+song.id);
     const userRef = db.collection("users").doc(uid);
+    const statsRef = db.collection("stats").doc("global");
     await db.runTransaction(async tx=>{
-      const [s,v,u] = await Promise.all([tx.get(songRef),tx.get(voteRef),tx.get(userRef)]);
+      const [s,v,u,st] = await Promise.all([tx.get(songRef),tx.get(voteRef),tx.get(userRef),tx.get(statsRef)]);
       if (v.exists) throw new Error("al");
       const count = u.exists ? u.data().count : 0;
       if (count >= MAX_VOTES) throw new Error("limiet");
@@ -329,6 +332,7 @@ const Live = {
                            deezerId:song.deezerId||null, cover:song.cover||null, votes:1, createdAt:firebase.firestore.FieldValue.serverTimestamp()});
       tx.set(voteRef,{uid, songId:song.id});
       tx.set(userRef,{count:count+1, lastSong:song.id});
+      if (count===0 && st.exists) tx.update(statsRef,{voters:st.data().voters+1});
     });
   },
   async unvote(song){
@@ -336,12 +340,14 @@ const Live = {
     const songRef = db.collection("songs").doc(song.id);
     const voteRef = db.collection("votes").doc(uid+"_"+song.id);
     const userRef = db.collection("users").doc(uid);
+    const statsRef = db.collection("stats").doc("global");
     await db.runTransaction(async tx=>{
-      const [s,v,u] = await Promise.all([tx.get(songRef),tx.get(voteRef),tx.get(userRef)]);
+      const [s,v,u,st] = await Promise.all([tx.get(songRef),tx.get(voteRef),tx.get(userRef),tx.get(statsRef)]);
       if (!v.exists || !s.exists || !u.exists) return;
       tx.update(songRef,{votes:s.data().votes-1});
       tx.delete(voteRef);
       tx.set(userRef,{count:u.data().count-1, lastSong:song.id});
+      if (u.data().count===1 && st.exists) tx.update(statsRef,{voters:Math.max(0,st.data().voters-1)});
     });
   }
 };
@@ -385,6 +391,12 @@ function finalList(){
 }
 function schedule(N){ const slot = N>1 ? (LAST-START)/(N-1) : 0;
   return { slot, startOf:k=>START+(N-k)*slot, current:()=>{ if(!N) return 0; if(!slot) return 1; return Math.max(1, N-Math.floor((now()-START)/slot)); } }; }
+function renderCounter(){
+  const votes=[...state.songs.values()].reduce((a,s)=>a+(s.votes||0),0);
+  const v=state.voters;
+  $("counter").innerHTML = '🤘 '+(v!=null ? '<b style="color:var(--gold)">'+v+'</b> stemmer'+(v===1?'':'s')+' · ' : '')+'<b style="color:var(--gold)">'+votes+'</b> stemmen'+
+    ' · <b style="color:var(--gold)">'+[...state.songs.values()].filter(s=>(s.votes||0)>0).length+'</b> nummers';
+}
 function renderPhase(){
   const ph=phase(), bar=$("phaseBar");
   if (ph==="vote") bar.innerHTML='<div class="phase">⏳ Stemmen kan tot '+fmt(CLOSE)+' <small>(nog '+left(CLOSE)+')</small><br><small>De uitzending van 666 naar 1 start '+fmt(START)+'. '+
@@ -460,7 +472,7 @@ function renderShow(ph){
 }
 function render(){
   $("myCount").textContent = state.myVotes.size;
-  renderStatus(); renderMine(); renderPhase();
+  renderStatus(); renderMine(); renderPhase(); renderCounter();
   const ph = phase();
   if (ph!=="vote"){ renderShow(ph); return; }
   $("rankFilter").parentElement.style.display = "";

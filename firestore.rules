@@ -68,5 +68,13 @@ service cloud.firestore {
         && ((request.resource.data.count == countBefore() + 1 && addsVote(request.resource.data.lastSong))
          || (request.resource.data.count == countBefore() - 1 && removesVote(request.resource.data.lastSong)));
     }
+      // openbare teller: aantal stemmers (alleen +1/-1 als jouw eigen teller van 0 naar 1 gaat of andersom)
+    match /stats/{doc} {
+      allow read: if true;
+      allow update: if signedIn() && doc == 'global'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voters'])
+        && ((request.resource.data.voters == resource.data.voters + 1 && countBefore() == 0 && getAfter(userPath()).data.count == 1)
+         || (request.resource.data.voters == resource.data.voters - 1 && countBefore() == 1 && getAfter(userPath()).data.count == 0));
+    }
   }
 }
