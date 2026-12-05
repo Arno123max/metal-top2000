@@ -100,7 +100,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.9</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v3.0</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -362,6 +362,12 @@ const Live = {
 let Store = Local;
 
 // ---------- acties ----------
+function removeBtn(song){
+  const b=document.createElement("button"); b.className="ghost"; b.textContent="✕ Verwijderen";
+  if (phase()!=="vote"){ b.disabled=true; return b; }
+  b.onclick = () => { if (confirm("Stem op \""+song.title+"\" van "+song.artist+" weghalen?")) doVote(song, b); };
+  return b;
+}
 async function doVote(song, btn){
   if (phase()!=="vote"){ toast("Het stemmen is gesloten"); return; }
   if (state.live && !state.user){ toast("Log eerst in met Google om te stemmen"); return; }
@@ -419,8 +425,12 @@ function voteBtn(song){
   const mine = state.myVotes.has(song.id);
   const full = state.myVotes.size >= MAX_VOTES;
   const b = document.createElement("button");
-  if (mine){ b.className="voted"; b.textContent="Gestemd ✓"; b.title="Klik om je stem in te trekken"; }
-  else { b.textContent = full ? "Limiet bereikt" : "Stem +1"; b.disabled = full; }
+  if (mine){
+    b.className="voted"; b.textContent="Gestemd ✓";
+    b.onclick = () => toast("Je hebt hier al op gestemd 🤘 Een stem weghalen kan via ⭐ Mijn lijst");
+    return b;
+  }
+  b.textContent = full ? "Limiet bereikt" : "Stem +1"; b.disabled = full;
   b.onclick = () => doVote(song, b);
   return b;
 }
@@ -511,7 +521,7 @@ function renderStatus(){
   }
   bar.innerHTML = '<div class="status in">✅ Elke stem wordt <u>direct opgeslagen</u>, je hoeft niets in te dienen. Je hebt <b>'+n+' van de '+MAX_VOTES+'</b> stemmen gebruikt'+
     (n>=MAX_VOTES ? '. Je lijst is compleet, bedankt! 🤘' : n ? ', je kunt nog '+(MAX_VOTES-n)+' nummers kiezen.' : '. Klik op "Stem +1" bij een nummer.')+
-    '<br><small style="font-weight:400">Vergissing? Klik op "Gestemd ✓" om een stem in te trekken.</small>'+
+    '<br><small style="font-weight:400">Vergissing? Een stem weghalen kan via ⭐ Mijn lijst.</small>'+
     (n ? '<br><button id="submitBtn" class="big">✅ Mijn lijst indienen</button>' : '')+'</div>';
   if (n) $("submitBtn").onclick = openSubmitted;
 }
@@ -596,7 +606,7 @@ function renderMine(){
   const mine = myList();
   if (!mine.length){ box.innerHTML = '<div class="empty">Je hebt nog niet gestemd.</div>'; return; }
   box.append(shareBar(mine));
-  mine.forEach(s => box.append(songRow(s, "⭐", true)));
+  mine.forEach(s => { const r=songRow(s, "⭐", true); const acts=r.querySelector(".acts"); acts.lastChild.replaceWith(removeBtn(s)); box.append(r); });
 }
 const AUTH_ERR = {
   "auth/invalid-email":"Dat is geen geldig e-mailadres.",
