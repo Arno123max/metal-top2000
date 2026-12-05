@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Metal Top 666 · Metal &amp; Hardrock</title>
 <meta name="description" content="Metal Top 666: stem op je favoriete metal- en hardrocknummers. Maximaal 15 stemmen per persoon.">
+<meta property="og:title" content="Metal Top 666 · Stem op de beste metal &amp; hardrock">
+<meta property="og:description" content="Stem op je 15 favoriete metal- en hardrocknummers en help de Metal Top 666 samenstellen 🤘">
+<meta property="og:image" content="https://metaltop666.nl/og.png">
+<meta property="og:url" content="https://metaltop666.nl/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤘</text></svg>">
 <style>
   :root{
@@ -40,6 +46,8 @@
   .status.out{background:#2a1d0c;border:1px solid #6b4a14;color:#f3d39a}
   .status button{margin-top:8px}
   .tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+  .share{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .share a{display:inline-flex;align-items:center;border-radius:10px;padding:9px 12px;font-weight:700;text-decoration:none;color:#fff;font-size:.9rem}
   .tabs button{background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
   .tabs button.active{background:var(--red);color:#fff;border-color:var(--red)}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
@@ -76,7 +84,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v1.6</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v1.7</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -389,12 +397,69 @@ function renderStatus(){
   }
   bar.innerHTML = '<div class="status in">✅ Elke stem wordt <u>direct opgeslagen</u>, je hoeft niets in te dienen. Je hebt <b>'+n+' van de '+MAX_VOTES+'</b> stemmen gebruikt'+
     (n>=MAX_VOTES ? '. Je lijst is compleet, bedankt! 🤘' : n ? ', je kunt nog '+(MAX_VOTES-n)+' nummers kiezen.' : '. Klik op "Stem +1" bij een nummer.')+
-    '<br><small style="font-weight:400">Vergissing? Klik op "Gestemd ✓" om een stem in te trekken.</small></div>';
+    '<br><small style="font-weight:400">Vergissing? Klik op "Gestemd ✓" om een stem in te trekken.</small>'+
+    (n ? '<br><button id="shareGo">📤 Deel mijn lijst</button>' : '')+'</div>';
+  if (n) $("shareGo").onclick = () => showTab("Mine");
+}
+const SITE = "https://metaltop666.nl";
+function shareText(list){
+  return "🤘 Mijn stemmen voor de Metal Top 666:\n\n" +
+    list.map((s,i)=>(i+1)+". "+s.artist+" – "+s.title).join("\n") +
+    "\n\nStem jij ook? 👉 " + SITE;
+}
+async function shareTextNow(list){
+  const text = shareText(list);
+  if (navigator.share){ try{ await navigator.share({title:"Metal Top 666", text}); return; }catch(e){ if (e.name==="AbortError") return; } }
+  try{ await navigator.clipboard.writeText(text); toast("Lijst gekopieerd, plak hem waar je wilt 🤘"); }
+  catch(e){ window.open("https://wa.me/?text="+encodeURIComponent(text), "_blank"); }
+}
+function makeImage(list){
+  const W=1080, H=1350, c=document.createElement("canvas"); c.width=W; c.height=H;
+  const g=c.getContext("2d");
+  const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#3a0c0f"); bg.addColorStop(.45,"#0b0b0d"); bg.addColorStop(1,"#0b0b0d");
+  g.fillStyle=bg; g.fillRect(0,0,W,H);
+  g.textAlign="center"; g.fillStyle="#ececf1"; g.font="900 104px system-ui,-apple-system,Segoe UI,Arial";
+  g.fillText("METAL TOP 666",W/2,150);
+  g.fillStyle="#ff3b30"; g.font="800 40px system-ui,-apple-system,Segoe UI,Arial"; g.fillText("MIJN STEMMEN 🤘",W/2,215);
+  g.textAlign="left";
+  const top=280, rowH=Math.min(62,(H-top-170)/Math.max(list.length,1));
+  list.slice(0,15).forEach((s,i)=>{
+    const y=top+i*rowH+rowH*.7;
+    g.fillStyle="#e8b04a"; g.font="900 "+Math.round(rowH*.55)+"px system-ui,Arial"; g.fillText(String(i+1).padStart(2," "),70,y);
+    g.fillStyle="#ffffff"; g.font="700 "+Math.round(rowH*.5)+"px system-ui,Arial";
+    let line=s.artist+" – "+s.title; while (g.measureText(line).width>860 && line.length>4) line=line.slice(0,-2);
+    if (line!==s.artist+" – "+s.title) line=line.trim()+"…";
+    g.fillText(line,150,y);
+  });
+  g.fillStyle="#d61f26"; const bw=640,bx=(W-bw)/2,by=H-140; g.beginPath(); g.roundRect(bx,by,bw,84,42); g.fill();
+  g.fillStyle="#fff"; g.textAlign="center"; g.font="800 40px system-ui,Arial"; g.fillText("Stem ook: metaltop666.nl",W/2,by+56);
+  return new Promise(r=>c.toBlob(r,"image/png"));
+}
+async function shareImage(list){
+  const blob = await makeImage(list);
+  const file = new File([blob],"metaltop666-mijn-stemmen.png",{type:"image/png"});
+  if (navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file], title:"Metal Top 666", text:"Stem jij ook? 👉 "+SITE}); return; }
+    catch(e){ if (e.name==="AbortError") return; }
+  }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=file.name; a.click();
+  toast("Afbeelding gedownload, deel hem via je socials 🤘");
 }
 function renderMine(){
   const box = $("mineList"); if (!box) return; box.innerHTML = "";
   const mine = [...state.myVotes].map(id => state.songs.get(id)).filter(Boolean).sort((a,b)=>(b.votes||0)-(a.votes||0));
   if (!mine.length){ box.innerHTML = '<div class="empty">Je hebt nog niet gestemd.</div>'; return; }
+  const bar = document.createElement("div"); bar.className = "share";
+  const txt = encodeURIComponent(shareText(mine)), url = encodeURIComponent(SITE);
+  bar.innerHTML =
+    '<button id="shImg">🖼️ Deel als afbeelding</button>'+
+    '<button id="shTxt" class="ghost">📤 Deel als tekst</button>'+
+    '<a style="background:#25d366" target="_blank" rel="noopener" href="https://wa.me/?text='+txt+'">WhatsApp</a>'+
+    '<a style="background:#1877f2" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u='+url+'">Facebook</a>'+
+    '<a style="background:#000;border:1px solid #444" target="_blank" rel="noopener" href="https://x.com/intent/post?text='+txt+'">X</a>';
+  box.append(bar);
+  $("shImg").onclick = () => shareImage(mine);
+  $("shTxt").onclick = () => shareTextNow(mine);
   mine.forEach(s => box.append(songRow(s, "⭐", true)));
 }
 function renderUser(){
