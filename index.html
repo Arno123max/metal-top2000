@@ -46,6 +46,11 @@
   .status.out{background:#2a1d0c;border:1px solid #6b4a14;color:#f3d39a}
   .status button{margin-top:8px}
   .tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:30;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
+  .modal .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:640px;width:100%;padding:18px}
+  .modal h2{margin:0 0 4px;font-size:1.6rem}
+  .modal ol{margin:10px 0 14px;padding-left:28px;line-height:1.6}
+  button.big{font-size:1.1rem;padding:13px 18px;background:var(--ok);color:#06210f;margin-top:10px}
   .share{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
   .share a{display:inline-flex;align-items:center;border-radius:10px;padding:9px 12px;font-weight:700;text-decoration:none;color:#fff;font-size:.9rem}
   .tabs button{background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
@@ -84,7 +89,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v1.8</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v1.9</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -398,8 +403,8 @@ function renderStatus(){
   bar.innerHTML = '<div class="status in">✅ Elke stem wordt <u>direct opgeslagen</u>, je hoeft niets in te dienen. Je hebt <b>'+n+' van de '+MAX_VOTES+'</b> stemmen gebruikt'+
     (n>=MAX_VOTES ? '. Je lijst is compleet, bedankt! 🤘' : n ? ', je kunt nog '+(MAX_VOTES-n)+' nummers kiezen.' : '. Klik op "Stem +1" bij een nummer.')+
     '<br><small style="font-weight:400">Vergissing? Klik op "Gestemd ✓" om een stem in te trekken.</small>'+
-    (n ? '<br><button id="shareGo">📤 Deel mijn lijst</button>' : '')+'</div>';
-  if (n) $("shareGo").onclick = () => showTab("Mine");
+    (n ? '<br><button id="submitBtn" class="big">✅ Mijn lijst indienen</button>' : '')+'</div>';
+  if (n) $("submitBtn").onclick = openSubmitted;
 }
 const SITE = "https://metaltop666.nl";
 function shareText(list){
@@ -444,21 +449,40 @@ async function shareImage(list){
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=file.name; a.click();
   toast("Afbeelding gedownload, deel hem via je socials 🤘");
 }
-function renderMine(){
-  const box = $("mineList"); if (!box) return; box.innerHTML = "";
-  const mine = [...state.myVotes].map(id => state.songs.get(id)).filter(Boolean).sort((a,b)=>(b.votes||0)-(a.votes||0));
-  if (!mine.length){ box.innerHTML = '<div class="empty">Je hebt nog niet gestemd.</div>'; return; }
+function myList(){ return [...state.myVotes].map(id => state.songs.get(id)).filter(Boolean).sort((a,b)=>(b.votes||0)-(a.votes||0)); }
+function shareBar(list){
   const bar = document.createElement("div"); bar.className = "share";
-  const txt = encodeURIComponent(shareText(mine)), url = encodeURIComponent(SITE+"/gestemd/");
-  bar.innerHTML =
-    '<button id="shImg">🖼️ Deel als afbeelding</button>'+
-    '<button id="shTxt" class="ghost">📤 Deel als tekst</button>'+
+  const txt = encodeURIComponent(shareText(list)), url = encodeURIComponent(SITE+"/gestemd/");
+  const b1 = document.createElement("button"); b1.textContent = "🖼️ Deel als afbeelding"; b1.onclick = () => shareImage(list);
+  const b2 = document.createElement("button"); b2.className = "ghost"; b2.textContent = "📤 Deel als tekst"; b2.onclick = () => shareTextNow(list);
+  bar.append(b1, b2);
+  bar.insertAdjacentHTML("beforeend",
     '<a style="background:#25d366" target="_blank" rel="noopener" href="https://wa.me/?text='+txt+'">WhatsApp</a>'+
     '<a style="background:#1877f2" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u='+url+'">Facebook</a>'+
-    '<a style="background:#000;border:1px solid #444" target="_blank" rel="noopener" href="https://x.com/intent/post?text='+txt+'">X</a>';
-  box.append(bar);
-  $("shImg").onclick = () => shareImage(mine);
-  $("shTxt").onclick = () => shareTextNow(mine);
+    '<a style="background:#000;border:1px solid #444" target="_blank" rel="noopener" href="https://x.com/intent/post?text='+txt+'">X</a>');
+  return bar;
+}
+function openSubmitted(){
+  const list = myList(), n = list.length, left = MAX_VOTES - n;
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = '<div class="box"><h2>🤘 Je lijst is ingediend!</h2>'+
+    '<div style="color:var(--muted)">Bedankt voor je stem'+(n>1?'men':'')+' voor de Metal Top 666. '+
+    (left>0 ? 'Je hebt er '+n+' van de '+MAX_VOTES+' gebruikt; je kunt later altijd nog nummers toevoegen.' : 'Je hebt alle '+MAX_VOTES+' stemmen gebruikt.')+
+    ' Aanpassen kan zolang de stemronde loopt.</div>'+
+    '<ol>'+list.map(s=>'<li><b>'+esc(s.title)+'</b> <span style="color:var(--muted)">– '+esc(s.artist)+'</span></li>').join('')+'</ol>'+
+    '<div style="font-weight:700;margin-bottom:8px">Laat je vrienden ook stemmen:</div></div>';
+  const box = m.querySelector(".box");
+  box.append(shareBar(list));
+  const close = document.createElement("button"); close.className = "ghost"; close.textContent = "Sluiten";
+  close.onclick = () => m.remove(); box.append(close);
+  m.onclick = e => { if (e.target === m) m.remove(); };
+  document.body.append(m);
+}
+function renderMine(){
+  const box = $("mineList"); if (!box) return; box.innerHTML = "";
+  const mine = myList();
+  if (!mine.length){ box.innerHTML = '<div class="empty">Je hebt nog niet gestemd.</div>'; return; }
+  box.append(shareBar(mine));
   mine.forEach(s => box.append(songRow(s, "⭐", true)));
 }
 function renderUser(){
