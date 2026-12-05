@@ -103,7 +103,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v3.3</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v3.4</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -257,12 +257,32 @@ function openSpotify(e, song){
     if (!left && !document.hidden) location.href = "https://open.spotify.com/search/" + encodeURIComponent(q) + "/tracks";
   }, 1500);
 }
-// Deezer: link naar het nummer (opent de Deezer-app als die er is)
+// Deezer: zoek het juiste nummer op en open het in de app (of op de website)
+async function deezerIdFor(song){
+  if (song.deezerId) return song.deezerId;
+  try{
+    const r = await deezerSearch(song.artist+" "+cleanTitle(song.title), 5);
+    const hit = r.find(t => norm(t.artist.name)===norm(song.artist)) || r[0];
+    if (hit){ song.deezerId = hit.id; return hit.id; }
+  }catch(e){}
+  return null;
+}
 function deezerLink(song){
-  const a=document.createElement("a"); a.className="spot dz"; a.target="_blank"; a.rel="noopener"; a.textContent="Deezer";
+  const a=document.createElement("a"); a.className="spot dz"; a.rel="noopener"; a.textContent="Deezer";
   a.title="Open dit nummer in Deezer";
-  a.href = song.deezerId ? "https://www.deezer.com/track/"+song.deezerId
-                         : "https://www.deezer.com/search/"+encodeURIComponent(song.artist+" "+cleanTitle(song.title));
+  a.href = "https://www.deezer.com/nl/search/"+encodeURIComponent(song.artist+" "+cleanTitle(song.title));
+  a.onclick = async e => {
+    e.preventDefault();
+    const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    const win = mobile ? null : window.open("about:blank","_blank");
+    const id = await deezerIdFor(song);
+    const web = id ? "https://www.deezer.com/nl/track/"+id : a.href;
+    if (!mobile){ if (win) win.location.href = web; else location.href = web; return; }
+    let left=false; const onHide=()=>{ if (document.hidden) left=true; };
+    document.addEventListener("visibilitychange", onHide);
+    location.href = id ? "deezer://www.deezer.com/track/"+id : "deezer://www.deezer.com/search/"+encodeURIComponent(song.artist+" "+cleanTitle(song.title));
+    setTimeout(()=>{ document.removeEventListener("visibilitychange", onHide); if (!left && !document.hidden) location.href = web; }, 1500);
+  };
   return a;
 }
 function playTrack(id){
