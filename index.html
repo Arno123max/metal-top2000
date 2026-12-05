@@ -100,7 +100,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.6</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.7</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -423,7 +423,7 @@ function songRow(song, rankNo, showVotes){
   row.append(acts); return row;
 }
 function renderShow(ph){
-  const list=$("rankList"); list.innerHTML=""; $("rankFilter").parentElement.hidden = (ph!=="done");
+  const list=$("rankList"); list.innerHTML=""; $("rankFilter").parentElement.style.display = (ph==="done" ? "" : "none");
   const fl=finalList(), N=fl.length, sc=schedule(N);
   if (ph==="wait"){ list.innerHTML='<div class="empty">🤫 De uitslag is geheim tot de uitzending.<br>Op '+fmt(START)+' gaan we van nummer '+(N||666)+' naar 1.</div>'; return; }
   if (ph==="live"){
@@ -463,7 +463,7 @@ function render(){
   renderStatus(); renderMine(); renderPhase();
   const ph = phase();
   if (ph!=="vote"){ renderShow(ph); return; }
-  $("rankFilter").parentElement.hidden = false;
+  $("rankFilter").parentElement.style.display = "";
   const q = norm($("rankFilter").value), g = $("genreFilter").value;
   const all = [...state.songs.values()].sort((a,b)=>(b.votes||0)-(a.votes||0) || a.artist.localeCompare(b.artist) || a.title.localeCompare(b.title));
   const list = $("rankList"); list.innerHTML="";
