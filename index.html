@@ -100,7 +100,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v3.0</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v3.1</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -238,6 +238,21 @@ async function albumIsRock(albumId){
     }).catch(()=>null));
   }
   return albumGenre.get(albumId);
+}
+// Spotify: eerst de app openen met de zoekopdracht; geen app? dan de website
+function openSpotify(e, song){
+  const q = (song.artist+" "+cleanTitle(song.title)).trim();
+  const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  if (!mobile) return;                       // computer: gewoon de webpagina
+  e.preventDefault();
+  let left = false;
+  const onHide = () => { if (document.hidden) left = true; };
+  document.addEventListener("visibilitychange", onHide);
+  location.href = "spotify:search:" + encodeURIComponent(q);
+  setTimeout(() => {
+    document.removeEventListener("visibilitychange", onHide);
+    if (!left && !document.hidden) location.href = "https://open.spotify.com/search/" + encodeURIComponent(q) + "/tracks";
+  }, 1500);
 }
 function playTrack(id){
   $("player").innerHTML = '<iframe title="Deezer-speler" allow="encrypted-media; clipboard-write" src="https://widget.deezer.com/widget/dark/track/'+encodeURIComponent(id)+'?autoplay=true"></iframe>';
@@ -448,6 +463,7 @@ function songRow(song, rankNo, showVotes){
   if (showVotes){ const v=document.createElement("div"); v.className="votes"; v.innerHTML=(song.votes||0)+"<small>stemmen</small>"; acts.append(v); }
   const sp = document.createElement("a"); sp.className="spot"; sp.target="_blank"; sp.rel="noopener";
   sp.href = "https://open.spotify.com/search/"+encodeURIComponent(song.artist+" "+song.title);
+  sp.onclick = e => openSpotify(e, song);
   sp.textContent = "Spotify"; sp.title = "Open dit nummer in Spotify";
   acts.append(playBtn(song), sp, voteBtn(song));
   row.append(acts); return row;
@@ -466,7 +482,7 @@ function renderShow(ph){
       if (listenAlong) la.className="voted";
       la.onclick=()=>{ listenAlong=!listenAlong; if (listenAlong) playSong(s); render(); };
       acts.append(la, playBtn(s));
-      const sp=document.createElement("a"); sp.className="spot"; sp.target="_blank"; sp.rel="noopener"; sp.href="https://open.spotify.com/search/"+encodeURIComponent(s.artist+" "+s.title); sp.textContent="Spotify"; acts.append(sp);
+      const sp=document.createElement("a"); sp.className="spot"; sp.target="_blank"; sp.rel="noopener"; sp.href="https://open.spotify.com/search/"+encodeURIComponent(s.artist+" "+s.title); sp.onclick=e=>openSpotify(e,s); sp.textContent="Spotify"; acts.append(sp);
       card.append(acts);
       if (k>1){ const nx=document.createElement("div"); nx.style.cssText="color:var(--muted);margin-top:8px;font-size:.9rem"; nx.textContent="Nummer "+(k-1)+" volgt om "+fmtT(sc.startOf(k-1))+" ("+new Date(sc.startOf(k-1)).toLocaleDateString("nl-NL",{weekday:"short",day:"numeric",month:"short",timeZone:"Europe/Amsterdam"})+")"; card.append(nx); }
       list.append(card);
