@@ -94,14 +94,16 @@
   @media (max-width:560px){
     .row{grid-template-columns:30px 40px 1fr;grid-template-areas:"r c m" "x x x"}
     .cover{width:40px;height:40px}
-    .acts{grid-column:1/-1;justify-content:flex-end}
+    .acts{grid-column:1/-1;justify-content:flex-end;flex-wrap:wrap}
+    .acts button,.acts a.spot{padding:8px 10px;font-size:.85rem}
+    .votes{min-width:44px}
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v3.2</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v3.3</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
