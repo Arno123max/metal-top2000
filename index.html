@@ -72,7 +72,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal &amp; Hardrock<small>TOP 2000 <span class="badge" id="version">v1.1</span></small></h1>
+    <h1>Metal &amp; Hardrock<small>TOP 2000 <span class="badge" id="version">v1.2</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -121,7 +121,14 @@
      Plak hier de config van je eigen Firebase-project (zie README.md).
      Laat op null staan om de site in lokale testmodus te gebruiken.   -->
 <script>
-const FIREBASE_CONFIG = null;
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDyV0tn_5rYRhg1aUUZUgQWBYd6Y2WmCUg",
+  authDomain: "metal-top2000.firebaseapp.com",
+  projectId: "metal-top2000",
+  storageBucket: "metal-top2000.firebasestorage.app",
+  messagingSenderId: "110482870253",
+  appId: "1:110482870253:web:5221590f8ccf19df56e1e4"
+};
 </script>
 <!-- ================================================================ -->
 
