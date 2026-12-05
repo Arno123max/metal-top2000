@@ -100,7 +100,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.8</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.9</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -316,7 +316,15 @@ const Live = {
     $("loginBtn").onclick = openLogin;
     $("logoutBtn").onclick = () => auth.signOut();
   },
-  async vote(song){
+  async vote(song, withStats=true){
+    try{ return await this._vote(song, withStats); }
+    catch(e){ if (withStats && /permission/i.test(e.message||e.code||"")) return await this._vote(song, false); throw e; }
+  },
+  async unvote(song, withStats=true){
+    try{ return await this._unvote(song, withStats); }
+    catch(e){ if (withStats && /permission/i.test(e.message||e.code||"")) return await this._unvote(song, false); throw e; }
+  },
+  async _vote(song, withStats){
     const uid = state.user.uid;
     const songRef = db.collection("songs").doc(song.id);
     const voteRef = db.collection("votes").doc(uid+"_"+song.id);
@@ -332,10 +340,10 @@ const Live = {
                            deezerId:song.deezerId||null, cover:song.cover||null, votes:1, createdAt:firebase.firestore.FieldValue.serverTimestamp()});
       tx.set(voteRef,{uid, songId:song.id});
       tx.set(userRef,{count:count+1, lastSong:song.id});
-      if (count===0 && st.exists) tx.update(statsRef,{voters:st.data().voters+1});
+      if (withStats && count===0 && st.exists) tx.update(statsRef,{voters:st.data().voters+1});
     });
   },
-  async unvote(song){
+  async _unvote(song, withStats){
     const uid = state.user.uid;
     const songRef = db.collection("songs").doc(song.id);
     const voteRef = db.collection("votes").doc(uid+"_"+song.id);
@@ -347,7 +355,7 @@ const Live = {
       tx.update(songRef,{votes:s.data().votes-1});
       tx.delete(voteRef);
       tx.set(userRef,{count:u.data().count-1, lastSong:song.id});
-      if (u.data().count===1 && st.exists) tx.update(statsRef,{voters:Math.max(0,st.data().voters-1)});
+      if (withStats && u.data().count===1 && st.exists) tx.update(statsRef,{voters:Math.max(0,st.data().voters-1)});
     });
   }
 };
