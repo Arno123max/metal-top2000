@@ -93,7 +93,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.4</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.5</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -627,7 +627,8 @@ async function checkUpdate(){
   try{
     const t = await fetch(location.pathname+"?check="+Date.now(), {cache:"no-store"}).then(r=>r.text());
     const m = t.match(/id="version">(v[\d.]+)</);
-    if (m && m[1] !== MY_VERSION){ location.replace(location.pathname+"?v="+m[1].slice(1)); }
+    const num = v => v.slice(1).split(".").map(Number); const [a1,b1]=num(m?m[1]:"v0.0"), [a2,b2]=num(MY_VERSION);
+    if (m && (a1>a2 || (a1===a2 && b1>b2))){ location.replace(location.pathname+"?v="+m[1].slice(1)); }
   }catch(e){}
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
