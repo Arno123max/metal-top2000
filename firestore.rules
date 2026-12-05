@@ -36,7 +36,9 @@ service cloud.firestore {
     }
 
     match /votes/{voteId} {
-      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      // eigen stem lezen (ook als die nog niet bestaat: dat is de controle 'al gestemd?')
+      allow get: if signedIn() && (resource == null || resource.data.uid == request.auth.uid);
+      allow list: if signedIn() && resource.data.uid == request.auth.uid;
 
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['uid','songId'])
