@@ -35,7 +35,11 @@
   a.spot:hover{filter:brightness(1.1)}
   .notice{background:#2a1d0c;border:1px solid #6b4a14;color:#f3d39a;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:.92rem}
   .notice.err{background:#2a0f10;border-color:#6b1d20;color:#ffb3b3}
-  .tabs{display:flex;gap:8px;margin:14px 0}
+  .status{border-radius:12px;padding:12px 14px;margin:12px 0;font-weight:600;line-height:1.45}
+  .status.in{background:#13261b;border:1px solid #2c6b45;color:#bdf0cf}
+  .status.out{background:#2a1d0c;border:1px solid #6b4a14;color:#f3d39a}
+  .status button{margin-top:8px}
+  .tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
   .tabs button{background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
   .tabs button.active{background:var(--red);color:#fff;border-color:var(--red)}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
@@ -72,7 +76,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v1.5</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v1.6</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -82,10 +86,12 @@
   </header>
 
   <div id="modeNotice"></div>
+  <div id="statusBar"></div>
 
   <div class="tabs">
     <button id="tabRank" class="active">🏆 Ranglijst</button>
     <button id="tabSearch">🔍 Zoek in Deezer &amp; stem</button>
+    <button id="tabMine">⭐ Mijn stemmen</button>
   </div>
 
   <section id="rankPanel" class="panel">
@@ -94,6 +100,10 @@
       <select id="genreFilter"><option value="">Alle subgenres</option></select>
     </div>
     <div id="rankList"></div>
+  </section>
+
+  <section id="minePanel" class="panel" hidden>
+    <div id="mineList"></div>
   </section>
 
   <section id="searchPanel" class="panel" hidden>
@@ -169,6 +179,7 @@ function norm(s){
     .replace(/\s+-\s+(remaster|live|edit|version|mono|stereo|single|radio).*$/,"")
     .replace(/&/g," and ").replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
 }
+const cleanTitle = s => String(s||'').replace(/\s*[\(\[][^\)\]]*(remaster|version|edit|mono|stereo|live|mix|bonus|deluxe)[^\)\]]*[\)\]]/ig,'').replace(/\s+-\s+(\d{4}\s+)?remaster.*$/i,'').trim();
 const songIdOf = (artist,title) => (norm(artist)+"__"+norm(title)).slice(0,120) || "onbekend";
 let toastT;
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2600); }
@@ -357,6 +368,7 @@ function songRow(song, rankNo, showVotes){
 }
 function render(){
   $("myCount").textContent = state.myVotes.size;
+  renderStatus(); renderMine();
   const q = norm($("rankFilter").value), g = $("genreFilter").value;
   const all = [...state.songs.values()].sort((a,b)=>(b.votes||0)-(a.votes||0) || a.artist.localeCompare(b.artist) || a.title.localeCompare(b.title));
   const list = $("rankList"); list.innerHTML="";
@@ -367,6 +379,23 @@ function render(){
     list.append(songRow(s, (s.votes||0)>0 && i<LIST_SIZE ? i+1 : "–", true)); shown++;
   });
   if (!shown) list.innerHTML = '<div class="empty">Niets gevonden in de ranglijst. Zoek het nummer via <b>🔍 Zoek in Deezer</b> en stem erop om het toe te voegen.</div>';
+}
+function renderStatus(){
+  const bar = $("statusBar"), n = state.myVotes.size;
+  if (state.live && !state.user){
+    bar.innerHTML = '<div class="status out">👉 Log eerst in met Google om te kunnen stemmen.<br><button id="loginBtn2">Inloggen met Google</button></div>';
+    $("loginBtn2").onclick = () => $("loginBtn").click();
+    return;
+  }
+  bar.innerHTML = '<div class="status in">✅ Elke stem wordt <u>direct opgeslagen</u>, je hoeft niets in te dienen. Je hebt <b>'+n+' van de '+MAX_VOTES+'</b> stemmen gebruikt'+
+    (n>=MAX_VOTES ? '. Je lijst is compleet, bedankt! 🤘' : n ? ', je kunt nog '+(MAX_VOTES-n)+' nummers kiezen.' : '. Klik op "Stem +1" bij een nummer.')+
+    '<br><small style="font-weight:400">Vergissing? Klik op "Gestemd ✓" om een stem in te trekken.</small></div>';
+}
+function renderMine(){
+  const box = $("mineList"); if (!box) return; box.innerHTML = "";
+  const mine = [...state.myVotes].map(id => state.songs.get(id)).filter(Boolean).sort((a,b)=>(b.votes||0)-(a.votes||0));
+  if (!mine.length){ box.innerHTML = '<div class="empty">Je hebt nog niet gestemd.</div>'; return; }
+  mine.forEach(s => box.append(songRow(s, "⭐", true)));
 }
 function renderUser(){
   if (!state.live){ $("loginBtn").hidden = $("logoutBtn").hidden = true; return; }
@@ -411,7 +440,7 @@ function renderDz(){
     const id = songIdOf(t.artist.name, t.title);
     const existing = state.songs.get(id);
     const song = existing ? {...existing, deezerId: existing.deezerId||t.id, cover: existing.cover||(t.album&&t.album.cover_small)} :
-      {id, artist:t.artist.name, title:t.title_short||t.title, genre:$("dzGenre").value, deezerId:t.id, cover:t.album&&t.album.cover_small, votes:0};
+      {id, artist:t.artist.name, title:cleanTitle(t.title_short||t.title), genre:$("dzGenre").value, deezerId:t.id, cover:t.album&&t.album.cover_small, votes:0};
     box.append(songRow(song, existing && existing.votes ? "✓" : "", !!existing));
   });
   if (dzHidden > 0){
@@ -429,8 +458,16 @@ $("dzGenre").value = "Heavy Metal";
 $("rankFilter").oninput = render; $("genreFilter").onchange = render;
 $("dzBtn").onclick = runDz; $("dzQuery").onkeydown = e => { if (e.key==="Enter") runDz(); };
 $("dzGenre").onchange = () => dzLast.length && renderDz();
-$("tabRank").onclick = () => { $("rankPanel").hidden=false; $("searchPanel").hidden=true; $("tabRank").classList.add("active"); $("tabSearch").classList.remove("active"); };
-$("tabSearch").onclick = () => { $("rankPanel").hidden=true; $("searchPanel").hidden=false; $("tabSearch").classList.add("active"); $("tabRank").classList.remove("active"); $("dzQuery").focus(); };
+function showTab(which){
+  for (const k of ["Rank","Search","Mine"]){
+    $(k.toLowerCase()+"Panel").hidden = (k!==which);
+    $("tab"+k).classList.toggle("active", k===which);
+  }
+  if (which==="Search") $("dzQuery").focus();
+}
+$("tabRank").onclick = () => showTab("Rank");
+$("tabSearch").onclick = () => showTab("Search");
+$("tabMine").onclick = () => showTab("Mine");
 
 if (FIREBASE_CONFIG && window.firebase){
   try{ Live.init(); Store = Live; state.live = true; }
