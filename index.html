@@ -89,7 +89,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.1</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v2.2</span></small></h1>
     <div class="userbox">
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
       <span id="userName" style="color:var(--muted)"></span>
@@ -417,30 +417,29 @@ async function shareTextNow(list){
   try{ await navigator.clipboard.writeText(text); toast("Lijst gekopieerd, plak hem waar je wilt 🤘"); }
   catch(e){ window.open("https://wa.me/?text="+encodeURIComponent(text), "_blank"); }
 }
-let HAND_IMG=null;
-function loadHand(){ return HAND_IMG || (HAND_IMG = new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src="hand.png"; })); }
+let BG_IMG=null;
+function loadImg(src){ return new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=src; }); }
 async function makeImage(list){
-  const hand = await loadHand();
+  const bgImg = await (BG_IMG || (BG_IMG = loadImg("share-bg.jpg")));
   const W=1080, H=1350, c=document.createElement("canvas"); c.width=W; c.height=H;
   const g=c.getContext("2d");
-  const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#3a0c0f"); bg.addColorStop(.45,"#0b0b0d"); bg.addColorStop(1,"#0b0b0d");
-  g.fillStyle=bg; g.fillRect(0,0,W,H);
-  g.textAlign="center"; g.fillStyle="#ececf1"; g.font="900 104px system-ui,-apple-system,Segoe UI,Arial";
-  g.fillText("METAL TOP 666",W/2,150);
-  g.fillStyle="#ff3b30"; g.font="800 40px system-ui,-apple-system,Segoe UI,Arial"; g.fillText("MIJN STEMMEN 🤘",W/2,215);
+  if (bgImg) g.drawImage(bgImg,0,0,W,H);
+  else { g.fillStyle="#0b0b0d"; g.fillRect(0,0,W,H); g.fillStyle="#ececf1"; g.font="900 104px system-ui,Arial"; g.fillText("METAL TOP 666",60,170); }
+  // donker paneel voor leesbaarheid
+  g.fillStyle="rgba(0,0,0,.62)"; g.beginPath(); g.roundRect(40,300,770,880,28); g.fill();
+  g.strokeStyle="rgba(214,31,38,.7)"; g.lineWidth=3; g.stroke();
   g.textAlign="left";
-  const top=280, rowH=Math.min(62,(H-top-170)/Math.max(list.length,1));
+  const n=Math.min(list.length,15), top=320, rowH=Math.min(58,840/Math.max(n,1));
   list.slice(0,15).forEach((s,i)=>{
-    const y=top+i*rowH+rowH*.7;
-    g.fillStyle="#e8b04a"; g.font="900 "+Math.round(rowH*.55)+"px system-ui,Arial"; g.fillText(String(i+1).padStart(2," "),70,y);
-    g.fillStyle="#ffffff"; g.font="700 "+Math.round(rowH*.5)+"px system-ui,Arial";
-    let line=s.artist+" – "+s.title; while (g.measureText(line).width>740 && line.length>4) line=line.slice(0,-2);
-    if (line!==s.artist+" – "+s.title) line=line.trim()+"…";
-    g.fillText(line,150,y);
+    const y=top+i*rowH+rowH*.72;
+    g.fillStyle="#e8b04a"; g.font="900 "+Math.round(rowH*.56)+"px system-ui,Arial"; g.textAlign="right"; g.fillText(String(i+1),120,y);
+    g.textAlign="left"; g.fillStyle="#ffffff"; g.font="700 "+Math.round(rowH*.46)+"px system-ui,Arial";
+    let full=s.artist+" – "+s.title, line=full; while (g.measureText(line).width>640 && line.length>4) line=line.slice(0,-2);
+    if (line!==full) line=line.trim()+"…";
+    g.fillText(line,140,y);
   });
-  if (hand){ g.save(); g.translate(W-150,H-330); g.rotate(-0.17); g.shadowColor="rgba(235,35,20,.85)"; g.shadowBlur=40;
-    const hw=170, hh=hw*hand.height/hand.width; g.drawImage(hand,-hw/2,-hh/2,hw,hh); g.restore(); }
-  g.fillStyle="#d61f26"; const bw=640,bx=(W-bw)/2,by=H-140; g.beginPath(); g.roundRect(bx,by,bw,84,42); g.fill();
+  g.fillStyle="#d61f26"; const bw=640,bx=(W-bw)/2,by=H-130; g.beginPath(); g.roundRect(bx,by,bw,84,42); g.fill();
+  g.strokeStyle="#000"; g.lineWidth=4; g.stroke();
   g.fillStyle="#fff"; g.textAlign="center"; g.font="800 40px system-ui,Arial"; g.fillText("Stem ook: metaltop666.nl",W/2,by+56);
   return await new Promise(r=>c.toBlob(r,"image/png"));
 }
