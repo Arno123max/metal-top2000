@@ -108,7 +108,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v3.7</span></small></h1>
+    <h1>Metal Top 666<small>METAL &amp; HARDROCK <span class="badge" id="version">v3.8</span></small></h1>
     <div class="userbox">
       <label class="lang" title="Taal / Language"><span>NL</span><input type="checkbox" id="langSw"><i></i><span>EN</span></label>
       <div class="counter">Jouw stemmen: <b id="myCount">0</b> / 15</div>
@@ -155,6 +155,7 @@
     Je logt in via Google of met je e-mailadres en een wachtwoord (beheerd door Google Firebase); voor het stemmen gebruiken we alleen een anonieme gebruikerscode om te controleren dat iedereen maximaal 15 stemmen uitbrengt en niet twee keer op hetzelfde nummer stemt.
     We slaan geen e-mailadressen, namen of IP-adressen op in de ranglijst, gebruiken geen tracking- of advertentiecookies en delen niets met derden.
     Na afloop van de stemronde worden de stemgegevens verwijderd. De muziekspeler wordt geleverd door Deezer; de Spotify-knop opent het nummer bij Spotify. Daar gelden de voorwaarden van die diensten.
+    <br><br>👍 Volg de Metal Top 666 op <a href="https://www.facebook.com/profile.php?id=61596906106822" target="_blank" rel="noopener">Facebook</a> voor de tussenstand en de uitzending.
     <br><br>© <span id="yr"></span> Metal Top 666 · Een onafhankelijk fan-initiatief van Arno uit Someren, voor metal- en hardrockliefhebbers.
   </footer>
 </div>
@@ -223,6 +224,7 @@ $("yr").textContent = new Date().getFullYear();
 let LANG = (()=>{ try{ return localStorage.getItem("mt666_lang") || (/^nl/i.test(navigator.language)?"nl":"en"); }catch(e){ return "nl"; } })();
 const LOC = () => LANG==="en" ? "en-GB" : "nl-NL";
 const EN = [
+  ["👍 Volg de Metal Top 666 op ","👍 Follow the Metal Top 666 on "],[" voor de tussenstand en de uitzending."," for updates and the broadcast."],
   // lange zinnen eerst
   ["Je logt in via Google of met je e-mailadres en een wachtwoord (beheerd door Google Firebase); voor het stemmen gebruiken we alleen een anonieme gebruikerscode om te controleren dat iedereen maximaal 15 stemmen uitbrengt en niet twee keer op hetzelfde nummer stemt.","You sign in with Google or with your email address and a password (managed by Google Firebase); for voting we only use an anonymous user code to make sure everyone casts at most 15 votes and never votes twice for the same song."],
   ["We slaan geen e-mailadressen, namen of IP-adressen op in de ranglijst, gebruiken geen tracking- of advertentiecookies en delen niets met derden.","We don't store email addresses, names or IP addresses in the chart, use no tracking or advertising cookies and share nothing with third parties."],
